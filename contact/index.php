@@ -183,8 +183,14 @@ include dirname(__DIR__) . '/includes/header.php';
 <section class="relative w-full bg-slate-900 text-white overflow-hidden min-h-[480px] md:min-h-[540px] lg:min-h-[580px] flex items-center">
   <div class="absolute inset-0">
     <div class="absolute inset-0 bg-slate-900"></div>
-    <img src="<?= $base ?>assets/images/logo.png" alt="" aria-hidden="true" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] max-w-[85%] opacity-[0.07] select-none pointer-events-none">
-    <div class="absolute inset-0 bg-gradient-to-br from-slate-950/70 via-slate-900/50 to-brandRed/20"></div>
+    <!-- Gradient sits under the mark, not over it: layering it on top was cutting the
+         logo's contrast by more than half, which is why the watermark never showed. -->
+    <div class="absolute inset-0 bg-gradient-to-br from-slate-950/75 via-slate-900/55 to-brandRed/25"></div>
+    <div class="absolute inset-0" style="background-image: radial-gradient(ellipse at 50% 46%, rgba(202,0,0,0.15), rgba(202,0,0,0) 62%);"></div>
+    <!-- mix-blend-screen drops the mark's black lettering into the dark field and lets the
+         red crescent and the white keyline read, so the logo is legible without a plate
+         behind it and without lifting the backdrop under the headline. -->
+    <img src="<?= $base ?>assets/images/logo.png" alt="" aria-hidden="true" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] max-w-[85%] opacity-[0.30] mix-blend-screen select-none pointer-events-none">
   </div>
   <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 lg:py-12">
     <div class="max-w-3xl mx-auto text-center">
@@ -290,11 +296,20 @@ include dirname(__DIR__) . '/includes/header.php';
           <span class="text-[10px] bg-brandRed text-white px-2.5 py-0.5 rounded-full font-bold"><?= sanitize($office['badge']) ?></span>
           <?php endif; ?>
         </div>
-        <p class="text-sm text-slate-600 mb-5 leading-relaxed flex-1"><?= sanitize($office['address'] ?? '') ?></p>
+        <p class="text-sm text-slate-600 mb-4 leading-relaxed flex-1"><?= sanitize($office['address'] ?? '') ?></p>
+        <?php if (!empty($office['phone'])): ?>
+        <?php $officeTel = phoneHref((string) $office['phone']); ?>
+        <a href="tel:<?= sanitize($officeTel) ?>" class="group mb-4 flex items-center gap-3 rounded-xl border border-brandRed/25 bg-brandRed/5 px-4 py-3 transition-all hover:border-brandRed hover:bg-brandRed">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brandRed text-white shadow-sm transition-colors group-hover:bg-white group-hover:text-brandRed">
+            <i class="fa-solid fa-phone text-sm"></i>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-[0.16em] text-brandRed transition-colors group-hover:text-white/85">Call Us</span>
+            <span class="block truncate text-[15px] font-bold leading-snug text-slate-900 transition-colors group-hover:text-white"><?= sanitize($office['phone']) ?></span>
+          </span>
+        </a>
+        <?php endif; ?>
         <div class="space-y-2.5 text-sm text-slate-500 mb-5">
-          <?php if (!empty($office['phone'])): ?>
-          <div class="flex items-center gap-3"><i class="fa-solid fa-phone text-brandRed text-xs w-4"></i> <a href="tel:<?= sanitize(phoneHref((string) $office['phone'])) ?>" class="transition-colors hover:text-brandRed"><?= sanitize($office['phone']) ?></a></div>
-          <?php endif; ?>
           <?php if (!empty($office['email'])): ?>
           <div class="flex items-center gap-3"><i class="fa-solid fa-envelope text-brandRed text-xs w-4"></i> <a href="mailto:<?= sanitize($office['email']) ?>" class="transition-colors hover:text-brandRed"><?= sanitize($office['email']) ?></a></div>
           <?php endif; ?>
