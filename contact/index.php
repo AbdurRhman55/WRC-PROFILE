@@ -148,8 +148,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $formError = 'Please enter a valid email address for follow-up, or leave it empty.';
         } elseif ($reportType && $description) {
             $attachment = null;
-            if (!empty($_FILES['evidence']['error']) && $_FILES['evidence']['error'] !== UPLOAD_ERR_NO_FILE) {
-                $attachment = uploadPublicAttachment($_FILES['evidence']);
+            $evidence = $_FILES['evidence'] ?? null;
+            if (is_array($evidence) && ($evidence['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $attachment = uploadPublicAttachment($evidence);
                 if ($attachment === null) {
                     $formError = 'The supporting evidence file could not be uploaded. Please use a PDF, DOC, DOCX, JPG or PNG under 20MB.';
                 }
