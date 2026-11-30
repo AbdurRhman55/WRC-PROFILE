@@ -157,14 +157,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if ($formError === '') {
                 try {
-                    insertRow('contact_submissions', [
+                    $whistleRow = [
                         'full_name' => $name, 'email' => $email,
                         'subject' => 'Whistleblower: ' . $reportType,
                         'message' => $description . ($attachment ? "\nEvidence: " . $attachment : ''),
                         'inquiry_type' => 'general', 'is_anonymous' => $anonymous,
+                        'attachment' => $attachment,
                         'status' => 'new',
                         'submitted_at' => date('Y-m-d H:i:s'),
-                    ]);
+                    ];
+                    try {
+                        insertRow('contact_submissions', $whistleRow);
+                    } catch (Throwable $schemaError) {
+                        // Older database without the attachment column.
+                        unset($whistleRow['attachment']);
+                        insertRow('contact_submissions', $whistleRow);
+                    }
                     $whistleSuccess = true;
                 } catch (Throwable $e) {
                     error_log('whistleblower form failed: ' . $e->getMessage());
