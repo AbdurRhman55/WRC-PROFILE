@@ -360,36 +360,44 @@ if (strpos($heroImage, 'assets/') !== 0 && strpos($heroImage, 'http') !== 0 && s
 
 <!-- CHAIRMAN'S MESSAGE -->
 <?php $chairman = $homepageMap['chairman_message'] ?? null; $chairmanData = $chairman ? json_decode($chairman['content'], true) : []; ?>
-<?php $chairmanImagePath = !empty($chairmanData['image_path']) ? $chairmanData['image_path'] : ($chairmanData['hero_image'] ?? 'assets/images/hero.jpg'); ?>
-<?php $chairmanFocus = splitImageFocus((string) $chairmanImagePath); ?>
-<section class="bg-slate-50 py-10 lg:py-12">
+<?php
+// This section is laid out around one portrait, shown in full (object-contain), so
+// the file ships with the code instead of reading the admin upload. The URL carries
+// its own mtime: the CDN otherwise keeps serving the previous photo for a week.
+$chairmanImagePath = 'assets/images/chairman-office.jpg';
+$chairmanImgV      = @filemtime( __DIR__ . '/' . $chairmanImagePath );
+$chairmanFocus     = splitImageFocus( $chairmanImagePath );
+?>
+<section class="bg-slate-50 py-6 lg:py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="mb-8 text-center ">
-            <p class="text-brandRed text-xs uppercase tracking-[0.35em] font-semibold mb-2">Leadership Message</p>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900">
+        <div class="mb-4 text-center ">
+            <p class="text-brandRed text-xs uppercase tracking-[0.35em] font-semibold mb-1">Leadership Message</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
                 <?= (!empty($chairman['section_title'])) ? sanitize($chairman['section_title']) : (!empty($chairmanData['section_title']) ? sanitize($chairmanData['section_title']) : "Chairman's Message") ?>
             </h2>
-            <p class="mt-3 mx-auto text-slate-500 text-sm  sm:text-base">
+            <p class="mt-1.5 mx-auto text-slate-500 text-sm">
                 <?= (!empty($chairman['section_subtitle'])) ? sanitize($chairman['section_subtitle']) : (!empty($chairmanData['section_subtitle']) ? sanitize($chairmanData['section_subtitle']) : "A thoughtful message from our chairman highlighting WRC's mission, values, and commitment to community resilience.") ?>
             </p>
         </div>
         <div
-            class="grid gap-5 lg:grid-cols-[0.95fr_0.9fr] items-stretch bg-white border border-slate-200 rounded-[2rem] shadow-xl overflow-hidden">
-            <div class="relative overflow-hidden min-h-[300px]">
-                <img src="<?= sanitize(getImageUrl($chairmanImagePath, 'assets/images/chairman.svg')) ?>"
-                    alt="Chairman of WRC" class="absolute inset-0 w-full h-full object-cover"
+            class="grid gap-4 lg:grid-cols-[0.95fr_0.9fr] items-stretch bg-white border border-slate-200 rounded-[2rem] shadow-xl overflow-hidden">
+            <!-- Dark matte + object-contain: the 3:2 portrait is shown in full, centred,
+                 with no cropping. The letterbox reads as a deliberate frame rather than
+                 empty space, and the caption gradient sits over the matte, not the face. -->
+            <div class="relative overflow-hidden min-h-[280px] bg-slate-900">
+                <img src="<?= sanitize(getImageUrl($chairmanImagePath, 'assets/images/chairman.svg')) ?>?v=<?= $chairmanImgV ? (string) $chairmanImgV : '1' ?>"
+                    alt="Chairman of WRC" class="absolute inset-0 w-full h-full object-contain"
                     style="object-position: <?= (int) $chairmanFocus['x'] ?>% <?= (int) $chairmanFocus['y'] ?>%" />
-                <div class="absolute inset-0  mix-blend-multiply"></div>
-                <div class="absolute bottom-4 left-4 right-4 text-white">
-                    <p class="text-[11px] uppercase tracking-[0.3em] text-white/80 mb-2">Message from the Chairman</p>
-                    <h2 class="text-2xl sm:text-[2.5rem] font-extrabold leading-tight">
+                <div class="absolute inset-x-0 bottom-0 px-4 pt-10 pb-4 sm:px-5 sm:pb-5 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent text-white">
+                    <p class="text-[11px] uppercase tracking-[0.3em] text-white/80 mb-1">Message from the Chairman</p>
+                    <h2 class="text-lg sm:text-xl font-extrabold leading-tight">
                         <?= $chairmanData['overlay_title'] ?? 'Leading with compassion, transparency, and bold action.' ?>
                     </h2>
                 </div>
             </div>
-            <div class="p-4 sm:p-5 lg:p-6">
+            <div class="p-4 sm:p-5">
                 <span
-                    class="inline-flex items-center gap-2 text-brandRed text-xs font-semibold uppercase tracking-[0.35em] mb-5"><?= $chairmanData['note_label'] ?? "Chairman's Note" ?></span>
+                    class="inline-flex items-center gap-2 text-brandRed text-[11px] font-semibold uppercase tracking-[0.35em] mb-3"><?= $chairmanData['note_label'] ?? "Chairman's Note" ?></span>
                 <?php
             $p1 = $chairmanData['paragraph1'] ?? '';
             $p2 = $chairmanData['paragraph2'] ?? '';
@@ -416,22 +424,22 @@ if (strpos($heroImage, 'assets/') !== 0 && strpos($heroImage, 'http') !== 0 && s
             }
           ?>
                 <?php foreach ($paragraphs as $para): ?>
-                <p class="text-slate-700 text-base sm:text-lg leading-relaxed text-justify mb-5 last:mb-8">
+                <p class="text-slate-700 text-[13px] sm:text-sm leading-snug text-justify mb-2.5 last:mb-4">
                     <?= sanitize($para) ?>
                 </p>
                 <?php endforeach; ?>
                 <div
-                    class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 border-t border-slate-200 pt-6 mt-4">
+                    class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-t border-slate-200 pt-3 mt-2">
                     <div>
-                        <p class="text-red-500 font-bold text-lg leading-tight whitespace-nowrap">
+                        <p class="text-red-500 font-bold text-[15px] leading-tight whitespace-nowrap">
                             <?= $chairmanData['person_name'] ?? '' ?></p>
-                        <p class="text-slate-500 text-xs uppercase tracking-[0.25em] mt-1">
+                        <p class="text-slate-500 text-[11px] uppercase tracking-[0.25em] mt-0.5">
                             <?= $chairmanData['person_title'] ?? '' ?></p>
                     </div>
                     <div class="text-right">
                         <p class="text-[10px] uppercase tracking-[0.3em] text-slate-400">
                             <?= $chairmanData['vision_label'] ?? 'Vision' ?></p>
-                        <p class="mt-1 text-sm text-slate-600"><?= $chairmanData['vision_text'] ?? '' ?></p>
+                        <p class="mt-0.5 text-[13px] text-slate-600"><?= $chairmanData['vision_text'] ?? '' ?></p>
                     </div>
                 </div>
             </div>
