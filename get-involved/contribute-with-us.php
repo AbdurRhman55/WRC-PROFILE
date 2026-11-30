@@ -789,7 +789,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="flex items-center gap-3 mb-6">
-          <input type="checkbox" id="privacy" required class="w-4 h-4 text-brandRed rounded border-slate-300 focus:ring-brandRed">
+          <input type="checkbox" id="privacy" name="privacy" required class="w-4 h-4 text-brandRed rounded border-slate-300 focus:ring-brandRed">
           <label for="privacy" class="text-xs text-slate-500">I agree to the <a href="<?= $base ?>about/policies-compliance.php" class="text-brandRed hover:underline">Privacy Policy</a> and consent to being contacted regarding this collaboration inquiry.</label>
         </div>
 
@@ -1213,6 +1213,7 @@ function handlePartnerSubmit(form) {
   formData.append('name', form.querySelector('[name="collab_name"]').value);
   formData.append('email', form.querySelector('[name="collab_email"]').value);
   formData.append('organization', form.querySelector('[name="collab_org"]').value);
+  formData.append('phone', form.querySelector('[name="collab_phone"]')?.value || '');
   formData.append('role', form.querySelector('[name="collab_designation"]')?.value || '');
   formData.append('interest', form.querySelector('[name="collab_interest"]')?.value || '');
   formData.append('message', form.querySelector('[name="collab_message"]')?.value || '');

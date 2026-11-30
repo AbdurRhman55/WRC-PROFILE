@@ -225,6 +225,15 @@ include dirname(__DIR__) . '/includes/header.php';
           </div>
         </div>
 
+        <!-- Payment proof: the server requires a screenshot for mobile-wallet
+             donations so the team can reconcile the transfer. -->
+        <div>
+          <label class="text-sm font-bold text-slate-700 mb-3 block">Payment Screenshot <span id="proof-req" class="text-brandRed text-xs font-semibold hidden">* Required for mobile wallet</span></label>
+          <input type="file" id="donation-proof" accept=".jpg,.jpeg,.png,.pdf" class="w-full border-2 border-slate-200 focus:border-brandRed rounded-xl py-3 px-4 text-sm text-slate-600 outline-none transition-colors file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-brandRed file:text-white file:text-xs file:font-bold">
+          <span id="proof-error" class="text-red-500 text-[11px] mt-1 hidden">Please attach your payment screenshot</span>
+          <p class="text-[11px] text-slate-400 mt-1">JPG, PNG or PDF up to 20MB. Bank transfers may attach the deposit slip optionally.</p>
+        </div>
+
         <!-- Dynamic Bank Details -->
         <?php foreach ($bankAccounts as $acct): ?>
         <div id="details-<?= $acct['id'] ?>" class="bg-blue-50 border border-blue-200 rounded-xl p-5 space-y-2 <?= $acct['account_type'] !== 'bank' ? 'hidden' : '' ?>" data-type="<?= $acct['account_type'] ?>">
@@ -267,6 +276,12 @@ include dirname(__DIR__) . '/includes/header.php';
           <span class="text-sm text-slate-500">Total Donation</span>
           <span id="modal-total-amount" class="text-xl font-bold text-brandRed font-display">PKR 0</span>
         </div>
+        <span id="amount-error" class="block text-red-500 text-[11px] mb-2 hidden">Please select or enter a donation amount.</span>
+        <label class="flex items-start gap-2.5 mb-3 text-[11px] leading-relaxed text-slate-500 cursor-pointer">
+          <input type="checkbox" id="donation-consent" class="mt-0.5 w-3.5 h-3.5 accent-brandRed shrink-0">
+          <span>I confirm these donation details are correct and consent to WRC contacting me about this donation.</span>
+        </label>
+        <span id="consent-error" class="block text-red-500 text-[11px] mb-2 hidden">Please confirm the donation details before you continue.</span>
         <button id="submit-donation-btn" onclick="submitDonation()" class="w-full bg-brandRed hover:bg-brandRed-hover text-white font-bold py-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-brandRed/20">
           <i class="fa-solid fa-lock text-xs"></i> Confirm Donation
         </button>
@@ -293,6 +308,12 @@ include dirname(__DIR__) . '/includes/header.php';
     document.getElementById('donor-email').value = '';
     document.getElementById('donor-phone').value = '';
     document.getElementById('donor-message').value = '';
+    var consent = document.getElementById('donation-consent');
+    if (consent) consent.checked = false;
+    var proofInput = document.getElementById('donation-proof');
+    if (proofInput) proofInput.value = '';
+    var proofReq = document.getElementById('proof-req');
+    if (proofReq) proofReq.classList.add('hidden');
     document.querySelectorAll('.donation-amount-btn').forEach(function(btn) {
       btn.classList.remove('border-brandRed', 'bg-brandRed/5', 'text-brandRed');
       btn.classList.add('border-slate-200');
@@ -348,25 +369,72 @@ include dirname(__DIR__) . '/includes/header.php';
       document.querySelectorAll('[id^="details-"]').forEach(function(el) { el.classList.add('hidden'); });
       var selected = this.value;
       document.querySelectorAll('[data-type]').forEach(function(el) {
-        if (el.dataset.type === selected) el.classList.remove('hidden');
+        var type = el.dataset.type;
+        if (type === selected || (selected === 'mobile' && type === 'easy') || (selected === 'easy' && type === 'mobile')) el.classList.remove('hidden');
       });
+      var proofReq = document.getElementById('proof-req');
+      if (proofReq) proofReq.classList.toggle('hidden', selected !== 'mobile');
     });
   });
 
   function submitDonation() {
     var name = document.getElementById('donor-name').value.trim();
     var email = document.getElementById('donor-email').value.trim();
+    var phone = document.getElementById('donor-phone').value.trim();
+    var note = document.getElementById('donor-message').value.trim();
     var customAmount = parseInt(document.getElementById('custom-amount').value) || 0;
+    var consent = document.getElementById('donation-consent');
+    var paymentInput = document.querySelector('input[name="payment-method"]:checked');
+    var payment = paymentInput && paymentInput.value === 'mobile' ? 'easy' : 'bank';
+    var proofInput = document.getElementById('donation-proof');
+    var proofFile = proofInput && proofInput.files && proofInput.files[0] ? proofInput.files[0] : null;
     var total = selectedAmount || customAmount;
     var valid = true;
     document.querySelectorAll('[id$="-error"]').forEach(function(el) { el.classList.add('hidden'); });
     if (!name) { document.getElementById('name-error').classList.remove('hidden'); valid = false; }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { document.getElementById('email-error').classList.remove('hidden'); valid = false; }
-    if (total <= 0) { alert('Please select or enter a donation amount.'); valid = false; }
-    if (valid) {
-      alert('Thank you, ' + name + '!\n\nDonation: PKR ' + total.toLocaleString() + '\nCampaign: ' + currentCampaign + '\n\nYou will receive a confirmation email with payment instructions.');
-      closeDonationModal();
-    }
+    if (total <= 0) { document.getElementById('amount-error').classList.remove('hidden'); valid = false; }
+    if (!consent || !consent.checked) { document.getElementById('consent-error').classList.remove('hidden'); valid = false; }
+    if (payment === 'easy' && !proofFile) { document.getElementById('proof-error').classList.remove('hidden'); valid = false; }
+    if (!valid) return;
+
+    var btn = document.getElementById('submit-donation-btn');
+    var originalText = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Recording...'; }
+
+    var formData = new FormData();
+    formData.append('form_type', 'donation');
+    formData.append('name', name);
+    formData.append('email', email);
+    formData.append('phone', phone);
+    formData.append('donation_amount', String(total));
+    formData.append('currency', 'PKR');
+    formData.append('frequency', 'one-time');
+    formData.append('payment', payment);
+    formData.append('cause', 'general');
+    formData.append('donation_consent', '1');
+    formData.append('donation_message', 'Campaign: ' + currentCampaign + (note ? '\n' + note : ''));
+    if (proofFile) formData.append('payment_proof', proofFile);
+
+    fetch(wrcSiteBase() + 'includes/form-submit.php', { method: 'POST', body: formData })
+      .then(function(response) { return response.json(); })
+      .then(function(data) {
+        if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
+        if (!data.success) {
+          WRCModal.error(data.title || 'Donation Failed', data.message || 'Something went wrong. Please try again.');
+          return;
+        }
+        var donation = data.donation || {};
+        var summary = donation.amount
+          ? ' We have recorded PKR ' + donation.amount + ' for ' + (donation.cause || 'your chosen cause') + '.'
+          : '';
+        WRCModal.success(data.title || 'Thank You for Your Generosity', (data.message || 'Your donation has been recorded.') + summary);
+        closeDonationModal();
+      })
+      .catch(function() {
+        if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
+        WRCModal.error('Network Error', 'We could not reach the server. Please check your connection and try again.');
+      });
   }
 
   document.addEventListener('keydown', function(e) {

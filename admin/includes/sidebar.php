@@ -3,6 +3,25 @@ $activeFile = basename($_SERVER['PHP_SELF']);
 $activePageKey = $_GET['page'] ?? '';
 $isPagesSection = ($activeFile === 'pages.php');
 
+// Live counters that turn the sidebar into a notification area: the red pill
+// on Contact Submissions is the number of submissions still marked "new".
+$unreadSubmissions = 0;
+$activeSubscribers = 0;
+try {
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $unreadSubmissions = (int) $pdo->query("SELECT COUNT(*) FROM contact_submissions WHERE status = 'new'")->fetchColumn();
+    }
+} catch (Throwable $e) {
+    $unreadSubmissions = 0;
+}
+try {
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $activeSubscribers = (int) $pdo->query("SELECT COUNT(*) FROM newsletter_subscribers WHERE is_active = 1")->fetchColumn();
+    }
+} catch (Throwable $e) {
+    $activeSubscribers = 0;
+}
+
 $navGroups = [
     ['label' => '', 'items' => [
         ['file' => 'index.php', 'label' => 'Dashboard', 'icon' => 'fa-gauge'],
@@ -35,7 +54,8 @@ $navGroups = [
         ['file' => 'bank-accounts.php', 'label' => 'Bank Accounts', 'icon' => 'fa-building-columns'],
     ]],
     ['label' => 'Engagement', 'items' => [
-        ['file' => 'submissions.php', 'label' => 'Contact Submissions', 'icon' => 'fa-envelope-open-text'],
+        ['file' => 'submissions.php', 'label' => 'Contact Submissions', 'icon' => 'fa-envelope-open-text', 'count' => $unreadSubmissions, 'countLabel' => 'new'],
+        ['file' => 'newsletter.php', 'label' => 'Newsletter Subscribers', 'icon' => 'fa-mail-bulk', 'count' => $activeSubscribers],
     ]],
     ['label' => 'Config', 'items' => [
         ['file' => 'settings.php', 'label' => 'Site Settings', 'icon' => 'fa-gear'],
@@ -102,6 +122,12 @@ $pagesList = [
            class="flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all <?= $active ? 'bg-brandRed text-white shadow-md shadow-brandRed/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' ?>">
           <i class="fa-solid <?= $item['icon'] ?> w-4 text-center text-[12px] <?= $active ? 'text-white' : 'text-slate-400' ?>"></i>
           <?= $item['label'] ?>
+          <?php if (!empty($item['count'])): ?>
+          <span class="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-extrabold <?= $active ? 'bg-white text-brandRed' : 'bg-brandRed text-white' ?>"
+                title="<?= (int) $item['count'] ?> <?= htmlspecialchars($item['countLabel'] ?? 'total') ?>">
+            <?= (int) $item['count'] ?>
+          </span>
+          <?php endif; ?>
         </a>
         <?php endforeach; ?>
       </div>

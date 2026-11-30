@@ -35,6 +35,30 @@ $recentNews = getRows('news_articles', [], 'created_at DESC', 5);
 $recentProjects = getRows('projects', [], 'created_at DESC', 5);
 $recentSubmissions = getRows('contact_submissions', [], 'submitted_at DESC', 5);
 
+// Fundraising + audience activity so new donations and subscribers also show
+// up as dashboard notifications, not only contact submissions.
+$recentDonations = [];
+$donationTotal = 0;
+$donationNew = 0;
+$donationRaisedPkr = 0.0;
+try {
+    $donationTotal = countRows('donations');
+    $donationNew = countRows('donations', ['status' => 'new']);
+    $donationRaisedPkr = (float) $pdo->query("SELECT COALESCE(SUM(amount_pkr), 0) FROM donations")->fetchColumn();
+    $recentDonations = getRows('donations', [], 'created_at DESC', 5);
+} catch (Throwable $e) {
+    $recentDonations = [];
+}
+
+$subscriberTotal = 0;
+$recentSubscribers = [];
+try {
+    $subscriberTotal = countRows('newsletter_subscribers');
+    $recentSubscribers = getRows('newsletter_subscribers', [], 'subscribed_at DESC', 5);
+} catch (Throwable $e) {
+    $recentSubscribers = [];
+}
+
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -51,7 +75,7 @@ include __DIR__ . '/includes/header.php';
         Welcome back, <?= htmlspecialchars($adminName) ?> 👋
       </h1>
       <p class="text-slate-300 text-sm mt-1.5 max-w-xl">
-        Here is your core management summary. You have <span class="text-brandRed font-semibold"><?= $newSubmissions ?> new contact <?= $newSubmissions === 1 ? 'submission' : 'submissions' ?></span> awaiting review.
+        Here is your core management summary. You have <span class="text-brandRed font-semibold"><?= $newSubmissions ?> new contact <?= $newSubmissions === 1 ? 'submission' : 'submissions' ?></span><?php if ($donationNew > 0): ?> and <span class="text-brandRed font-semibold"><?= $donationNew ?> new <?= $donationNew === 1 ? 'donation' : 'donations' ?></span><?php endif; ?> awaiting review.
       </p>
     </div>
     <div class="flex items-center gap-3 shrink-0">
@@ -300,6 +324,103 @@ include __DIR__ . '/includes/header.php';
                 </p>
               </div>
             </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  </div>
+
+</div>
+
+<!-- Fundraising & Audience Notifications -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+  <!-- Recent Donations Panel -->
+  <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+    <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+      <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+        <i class="fa-solid fa-hand-holding-dollar text-emerald-500"></i> Recent Donations
+        <?php if ($donationNew > 0): ?>
+        <span class="px-2 py-0.5 rounded-full bg-brandRed text-white text-[10px] font-extrabold uppercase tracking-wider animate-pulse"><?= $donationNew ?> New</span>
+        <?php endif; ?>
+      </h2>
+      <div class="flex items-center gap-4">
+        <span class="text-xs text-slate-400 font-semibold">Raised: <span class="text-emerald-600 font-bold">PKR <?= number_format($donationRaisedPkr) ?></span></span>
+        <a href="donations.php" class="text-xs text-brandRed font-bold hover:underline flex items-center gap-1">
+          View All <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+    </div>
+    <?php if (empty($recentDonations)): ?>
+      <div class="text-center py-10">
+        <i class="fa-solid fa-hand-holding-dollar text-3xl text-slate-300 mb-2"></i>
+        <p class="text-xs text-slate-400">No donations recorded yet.</p>
+      </div>
+    <?php else: ?>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <tbody>
+            <?php foreach ($recentDonations as $donation): ?>
+            <tr class="border-b border-slate-50 last:border-0 hover:bg-slate-50/70 transition-colors">
+              <td class="py-3 pr-4">
+                <p class="text-sm font-bold text-slate-900"><?= htmlspecialchars($donation['full_name']) ?></p>
+                <p class="text-[11px] text-slate-400 mt-0.5 truncate max-w-[220px]"><?= htmlspecialchars($donation['sector_name'] ?: $donation['project_title'] ?: 'General cause') ?></p>
+              </td>
+              <td class="py-3 pr-4 text-right whitespace-nowrap">
+                <span class="text-sm font-extrabold text-emerald-600">
+                  <?= $donation['currency'] === 'USD' ? '$' : 'PKR ' ?><?= number_format((float) $donation['amount'], $donation['currency'] === 'USD' ? 2 : 0) ?>
+                </span>
+                <p class="text-[10px] text-slate-400"><?= htmlspecialchars(ucfirst(str_replace('-', ' ', (string) $donation['frequency']))) ?></p>
+              </td>
+              <td class="py-3 pr-4 text-right">
+                <span class="inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full <?= ($donation['status'] ?? '') === 'new' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500' ?>">
+                  <?= htmlspecialchars($donation['status'] ?? 'new') ?>
+                </span>
+              </td>
+              <td class="py-3 text-right text-[11px] text-slate-400 whitespace-nowrap">
+                <?= date('M d, Y • h:i A', strtotime($donation['created_at'] ?? 'now')) ?>
+              </td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </div>
+
+  <!-- Newsletter Subscribers Panel -->
+  <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm flex flex-col justify-between">
+    <div>
+      <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+          <i class="fa-solid fa-mail-burst text-blue-500"></i> Newsletter
+        </h2>
+        <a href="newsletter.php" class="text-xs text-brandRed font-bold hover:underline flex items-center gap-1">
+          View All <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+      <div class="flex items-baseline gap-2 mb-4">
+        <span class="text-3xl font-extrabold font-display text-slate-900"><?= $subscriberTotal ?></span>
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">subscribers</span>
+      </div>
+      <?php if (empty($recentSubscribers)): ?>
+        <div class="text-center py-6">
+          <i class="fa-solid fa-envelope-open-text text-3xl text-slate-300 mb-2"></i>
+          <p class="text-xs text-slate-400">No newsletter subscribers yet.</p>
+        </div>
+      <?php else: ?>
+        <div class="space-y-2">
+          <?php foreach ($recentSubscribers as $subscriber): ?>
+          <div class="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-at text-xs"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-slate-800 truncate"><?= htmlspecialchars($subscriber['email']) ?></p>
+              <p class="text-[10px] text-slate-400 mt-0.5"><?= !empty($subscriber['subscribed_at']) ? date('M d, Y', strtotime($subscriber['subscribed_at'])) : '—' ?></p>
+            </div>
+            <span class="w-2 h-2 rounded-full <?= (int) ($subscriber['is_active'] ?? 0) === 1 ? 'bg-emerald-400' : 'bg-slate-300' ?>" title="<?= (int) ($subscriber['is_active'] ?? 0) === 1 ? 'Active' : 'Unsubscribed' ?>"></span>
+          </div>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>

@@ -30,6 +30,15 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <a href = "<?= $base ?>get-involved/contribute-with-us.php" class = 'inline-flex items-center justify-center rounded-full bg-brandRed px-5 py-3 text-white text-sm font-semibold shadow-lg shadow-brandRed/20 hover:bg-[#a30000] transition'>Let’s Work Together</a>
 <a href = "<?= $base ?>contact/index.php" class = 'inline-flex items-center justify-center rounded-full border border-slate-700 px-5 py-3 text-slate-200 text-sm hover:bg-slate-800 transition'>Contact Us</a>
 </div>
+<div class = 'pt-1'>
+<p class = 'text-white font-semibold uppercase tracking-[0.2em] text-xs mb-2'>Newsletter</p>
+<form class = 'newsletter-form flex gap-2 max-w-md' novalidate>
+<input type = 'email' name = 'email' required placeholder = 'Your email address' aria-label = 'Your email address'
+       class = 'flex-1 min-w-0 rounded-full bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-brandRed transition-colors' />
+<button type = 'submit' class = 'shrink-0 rounded-full bg-brandRed px-5 py-2.5 text-white text-sm font-semibold hover:bg-[#a30000] transition'>Subscribe</button>
+</form>
+<p class = 'text-[11px] text-slate-500 mt-2'>Impact updates and stories from the field. No spam, unsubscribe anytime.</p>
+</div>
 </div>
 
 <div class = 'xl:col-span-2'>

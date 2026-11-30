@@ -79,9 +79,16 @@ include __DIR__ . '/includes/header.php';
 <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
   <div>
     <h1 class="text-2xl font-bold text-slate-900 font-heading">Contact Submissions</h1>
-    <p class="text-slate-500 text-sm mt-1">View and manage messages received through the contact form.</p>
+    <p class="text-slate-500 text-sm mt-1">Every message, application and enquiry received through the website's forms, in one inbox.</p>
   </div>
   <div class="flex items-center gap-3 text-sm text-slate-500">
+    <?php $newCount = count(array_filter($submissions, static fn($s) => ($s['status'] ?? '') === 'new')); ?>
+    <?php if ($newCount > 0): ?>
+    <span class="inline-flex items-center gap-1.5 bg-brandRed text-white rounded-xl px-4 py-2 font-bold shadow-sm">
+      <i class="fa-solid fa-bell"></i>
+      <?= $newCount ?> new
+    </span>
+    <?php endif; ?>
     <span class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-4 py-2 font-semibold">
       <i class="fa-solid fa-envelope text-brandRed"></i>
       <?= count($submissions) ?> total
@@ -175,8 +182,8 @@ include __DIR__ . '/includes/header.php';
               <?php if (!empty($sub['attachment'])): ?>
               <a href="view-cv.php?id=<?= (int) $sub['id'] ?>" target="_blank" rel="noopener"
                  class="inline-flex items-center gap-1.5 bg-brandRed/10 text-brandRed hover:bg-brandRed hover:text-white transition-colors px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
-                 title="Open CV">
-                <i class="fa-solid fa-file-pdf text-xs"></i> CV
+                 title="Open attachment">
+                <i class="fa-solid fa-file-pdf text-xs"></i> <?= $sub['inquiry_type'] === 'career' ? 'CV' : 'File' ?>
               </a>
               <?php endif; ?>
               <?php if ($sub['inquiry_type'] === 'career' && $sub['status'] !== 'shortlisted'): ?>
@@ -257,6 +264,25 @@ include __DIR__ . '/includes/header.php';
                 <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Submitted At</span>
                 <p class="text-slate-700 mt-1"><?= date('F d, Y \a\t g:i:s A', strtotime($sub['submitted_at'])) ?></p>
               </div>
+              <?php $ratingValue = (int) ($sub['rating'] ?? 0); ?>
+              <?php if ($ratingValue > 0): ?>
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rating</span>
+                <p class="mt-1 text-sm"><span class="text-yellow-500 tracking-wide"><?= str_repeat('&#9733;', $ratingValue) . str_repeat('&#9734;', 5 - $ratingValue) ?></span> <span class="text-slate-500 font-semibold"><?= $ratingValue ?>/5</span></p>
+              </div>
+              <?php endif; ?>
+              <?php if (!empty($sub['is_anonymous'])): ?>
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Reporting</span>
+                <p class="mt-1"><span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200"><i class="fa-solid fa-user-secret"></i> Submitted Anonymously</span></p>
+              </div>
+              <?php endif; ?>
+              <?php if (!empty($sub['volunteer_interest'])): ?>
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Application</span>
+                <p class="mt-1"><span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"><i class="fa-solid fa-hands-holding-circle"></i> Volunteer Application</span></p>
+              </div>
+              <?php endif; ?>
             </div>
             <?php if (!empty($sub['attachment'])): ?>
             <div class="mt-4">
@@ -264,7 +290,7 @@ include __DIR__ . '/includes/header.php';
               <p class="mt-1.5">
                 <a href="view-cv.php?id=<?= (int) $sub['id'] ?>" target="_blank" rel="noopener"
                    class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-semibold text-brandRed hover:bg-brandRed hover:text-white transition-colors">
-                  <i class="fa-solid fa-file-pdf text-xs"></i> Open CV (<?= htmlspecialchars(basename($sub['attachment'])) ?>)
+                  <i class="fa-solid fa-file-pdf text-xs"></i> Open <?= $sub['inquiry_type'] === 'career' ? 'CV' : 'Attachment' ?> (<?= htmlspecialchars(basename($sub['attachment'])) ?>)
                 </a>
               </p>
             </div>

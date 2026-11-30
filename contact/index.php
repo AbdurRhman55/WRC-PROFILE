@@ -70,6 +70,7 @@ $contactSuccess = false;
 $feedbackSuccess = false;
 $whistleSuccess = false;
 $formError = '';
+$failedFormType = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $formType = $_POST['form_type'] ?? '';
@@ -115,7 +116,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $category = trim($_POST['category'] ?? '');
         $rating = (int) ($_POST['rating'] ?? 0);
         $feedbackMsg = trim($_POST['feedback_message'] ?? '');
-        if ($category && $feedbackMsg) {
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $formError = 'Please enter a valid email address, or leave the email field empty.';
+        } elseif ($rating < 1 || $rating > 5) {
+            $formError = 'Please select a rating by clicking one of the stars.';
+        } elseif ($category && $feedbackMsg) {
             try {
                 insertRow('contact_submissions', [
                     'full_name' => $name ?: 'Anonymous', 'email' => $email,
@@ -138,7 +143,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = $anonymous ? '' : trim($_POST['wb_email'] ?? '');
         $reportType = trim($_POST['report_type'] ?? '');
         $description = trim($_POST['wb_description'] ?? '');
-        if ($reportType && $description) {
+        $emailInvalid = ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL));
+        if ($emailInvalid) {
+            $formError = 'Please enter a valid email address for follow-up, or leave it empty.';
+        } elseif ($reportType && $description) {
             $attachment = null;
             if (!empty($_FILES['evidence']['error']) && $_FILES['evidence']['error'] !== UPLOAD_ERR_NO_FILE) {
                 $attachment = uploadPublicAttachment($_FILES['evidence']);
@@ -165,13 +173,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $formError = 'Please choose a report type and provide a description.';
         }
+    } else {
+        $formError = 'Invalid form submission. Please refresh the page and try again.';
     }
 
     if ($contactSuccess || $feedbackSuccess || $whistleSuccess) {
         redirect($_SERVER['PHP_SELF'] . '?submitted=' . urlencode($formType));
     }
-    // Never claim success when nothing was stored.
-    redirect($_SERVER['PHP_SELF'] . '?error=' . urlencode($formType));
+    // Validation errors render inline below instead of redirecting, so the
+    // visitor keeps everything they typed and sees the exact problem.
+    $failedFormType = $formError !== '' ? $formType : '';
 }
 
 include dirname(__DIR__) . '/includes/header.php';
@@ -391,31 +402,31 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="bg-white p-8 md:p-10 rounded-2xl shadow-lg border border-slate-100">
           <?php if ($contactSuccess || ($_GET['submitted'] ?? '') === 'contact'): ?>
           <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Message sent successfully! We'll get back to you soon.</div>
-          <?php elseif (($_GET['error'] ?? '') === 'contact'): ?>
-          <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> Your message could not be sent. Please check the required fields and try again.</div>
+          <?php elseif ($failedFormType === 'contact' || ($_GET['error'] ?? '') === 'contact'): ?>
+          <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> <?= sanitize($failedFormType === 'contact' ? $formError : 'Your message could not be sent. Please check the required fields and try again.') ?></div>
           <?php endif; ?>
           <form id="contact-form" class="space-y-5" method="POST" action="">
             <input type="hidden" name="form_type" value="contact">
             <div class="grid sm:grid-cols-2 gap-4">
-              <div><label for="contact-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Full Name <span class="text-brandRed">*</span></label><input type="text" id="contact-name" name="name" required class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Your full name"></div>
-              <div><label for="contact-email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Address <span class="text-brandRed">*</span></label><input type="email" id="contact-email" name="email" required class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="you@example.com"></div>
+              <div><label for="contact-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Full Name <span class="text-brandRed">*</span></label><input type="text" id="contact-name" name="name" required value="<?= htmlspecialchars($_POST['name'] ?? '') ?>" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Your full name"></div>
+              <div><label for="contact-email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Address <span class="text-brandRed">*</span></label><input type="email" id="contact-email" name="email" required value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="you@example.com"></div>
             </div>
             <div class="grid sm:grid-cols-2 gap-4">
-              <div><label for="contact-phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Phone Number</label><input type="tel" id="contact-phone" name="phone" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="+92 3XX XXXXXXX"></div>
-              <div><label for="contact-organization" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Organization</label><input type="text" id="contact-organization" name="organization" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Your organization (optional)"></div>
+              <div><label for="contact-phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Phone Number</label><input type="tel" id="contact-phone" name="phone" value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="+92 3XX XXXXXXX"></div>
+              <div><label for="contact-organization" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Organization</label><input type="text" id="contact-organization" name="organization" value="<?= htmlspecialchars($_POST['organization'] ?? '') ?>" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Your organization (optional)"></div>
             </div>
             <div class="grid sm:grid-cols-2 gap-4">
               <div><label for="contact-inquiry" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Inquiry Type <span class="text-brandRed">*</span></label>
                 <select id="contact-inquiry" name="inquiry_type" required class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all text-slate-700">
                   <option value="">Select an inquiry type...</option>
                   <?php foreach ($inquiryTypes as $inquiryType): ?>
-                  <option value="<?= sanitize($inquiryType) ?>"><?= sanitize($inquiryType) ?></option>
+                  <option value="<?= sanitize($inquiryType) ?>" <?= (($_POST['inquiry_type'] ?? '') === $inquiryType) ? 'selected' : '' ?>><?= sanitize($inquiryType) ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>
-              <div><label for="contact-subject" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Subject <span class="text-brandRed">*</span></label><input type="text" id="contact-subject" name="subject" required class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="How can we help?"></div>
+              <div><label for="contact-subject" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Subject <span class="text-brandRed">*</span></label><input type="text" id="contact-subject" name="subject" required value="<?= htmlspecialchars($_POST['subject'] ?? '') ?>" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="How can we help?"></div>
             </div>
-            <div><label for="contact-message" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Message <span class="text-brandRed">*</span></label><textarea id="contact-message" name="message" required rows="5" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all resize-none" placeholder="Tell us more about your inquiry..."></textarea></div>
+            <div><label for="contact-message" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Message <span class="text-brandRed">*</span></label><textarea id="contact-message" name="message" required rows="5" class="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all resize-none" placeholder="Tell us more about your inquiry..."><?= htmlspecialchars($_POST['message'] ?? '') ?></textarea></div>
             <button type="submit" class="w-full bg-brandRed hover:bg-brandRed-hover text-white font-bold py-3.5 rounded-xl transition-all shadow-md text-sm uppercase tracking-wider flex items-center justify-center gap-2 transform hover:-translate-y-0.5">
               <i class="fa-solid fa-paper-plane text-xs"></i> Send Message
             </button>
@@ -438,34 +449,35 @@ include dirname(__DIR__) . '/includes/header.php';
     <div class="bg-slate-50 p-8 md:p-10 rounded-2xl border border-slate-200">
       <?php if ($feedbackSuccess || ($_GET['submitted'] ?? '') === 'feedback'): ?>
       <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Thank you for your feedback! It helps us serve communities better.</div>
-      <?php elseif (($_GET['error'] ?? '') === 'feedback'): ?>
-      <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> Your feedback could not be saved. Please check the fields and try again.</div>
+      <?php elseif ($failedFormType === 'feedback' || ($_GET['error'] ?? '') === 'feedback'): ?>
+      <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> <?= sanitize($failedFormType === 'feedback' ? $formError : 'Your feedback could not be saved. Please check the fields and try again.') ?></div>
       <?php endif; ?>
       <form id="feedback-form" class="space-y-5" method="POST" action="">
         <input type="hidden" name="form_type" value="feedback">
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Your Name</label><input type="text" name="feedback_name" class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Optional"></div>
-          <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label><input type="email" name="feedback_email" class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Optional"></div>
+          <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Your Name</label><input type="text" name="feedback_name" value="<?= htmlspecialchars($_POST['feedback_name'] ?? '') ?>" class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Optional"></div>
+          <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label><input type="email" name="feedback_email" value="<?= htmlspecialchars($_POST['feedback_email'] ?? '') ?>" class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all" placeholder="Optional"></div>
         </div>
         <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Category <span class="text-brandRed">*</span></label>
           <select name="category" required class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all text-slate-700">
             <option value="">Select category...</option>
             <?php foreach ($feedbackData['categories'] ?? ['General Feedback','Service Quality','Staff Conduct','Suggestion for Improvement','Complaint'] as $cat): ?>
-            <option value="<?= sanitize($cat) ?>"><?= sanitize($cat) ?></option>
+            <option value="<?= sanitize($cat) ?>" <?= (($_POST['category'] ?? '') === $cat) ? 'selected' : '' ?>><?= sanitize($cat) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Rating <span class="text-brandRed">*</span></label>
-          <div class="flex gap-2" id="rating-stars">
+          <div class="flex gap-2 items-center" id="rating-stars">
             <button type="button" onclick="setRating(1)" class="text-2xl text-slate-300 hover:text-yellow-400 transition-colors">&#9733;</button>
             <button type="button" onclick="setRating(2)" class="text-2xl text-slate-300 hover:text-yellow-400 transition-colors">&#9733;</button>
             <button type="button" onclick="setRating(3)" class="text-2xl text-slate-300 hover:text-yellow-400 transition-colors">&#9733;</button>
             <button type="button" onclick="setRating(4)" class="text-2xl text-slate-300 hover:text-yellow-400 transition-colors">&#9733;</button>
             <button type="button" onclick="setRating(5)" class="text-2xl text-slate-300 hover:text-yellow-400 transition-colors">&#9733;</button>
-            <input type="hidden" id="rating-value" name="rating" required>
+            <input type="hidden" id="rating-value" name="rating" value="<?= (int) ($_POST['rating'] ?? 0) ?>" required>
+            <span id="rating-hint" class="hidden text-[11px] font-medium text-red-500">Please select a star rating</span>
           </div>
         </div>
-        <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Your Feedback <span class="text-brandRed">*</span></label><textarea name="feedback_message" required rows="5" class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all resize-none" placeholder="Share your experience or complaint..."></textarea></div>
+        <div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Your Feedback <span class="text-brandRed">*</span></label><textarea name="feedback_message" required rows="5" class="w-full bg-white border border-slate-200 px-4 py-3 rounded-xl text-sm focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all resize-none" placeholder="Share your experience or complaint..."><?= htmlspecialchars($_POST['feedback_message'] ?? '') ?></textarea></div>
         <button type="submit" class="w-full bg-slate-900 hover:bg-brandRed text-white font-bold py-3.5 rounded-xl transition-all text-sm uppercase tracking-wider flex items-center justify-center gap-2 transform hover:-translate-y-0.5">
           <i class="fa-solid fa-paper-plane text-xs"></i> Submit Feedback
         </button>
@@ -486,26 +498,26 @@ include dirname(__DIR__) . '/includes/header.php';
     <div class="bg-slate-800/50 p-8 md:p-10 rounded-2xl border border-slate-700 backdrop-blur">
       <?php if ($whistleSuccess || ($_GET['submitted'] ?? '') === 'whistleblower'): ?>
       <div class="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Your report has been submitted securely. Thank you for helping us maintain integrity.</div>
-      <?php elseif (($_GET['error'] ?? '') === 'whistleblower'): ?>
-      <div class="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> Your report could not be submitted. Please check the fields and try again.</div>
+      <?php elseif ($failedFormType === 'whistleblower' || ($_GET['error'] ?? '') === 'whistleblower'): ?>
+      <div class="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> <?= sanitize($failedFormType === 'whistleblower' ? $formError : 'Your report could not be submitted. Please check the fields and try again.') ?></div>
       <?php endif; ?>
-      <form id="whistleblower-form" class="space-y-5" method="POST" action="">
+      <form id="whistleblower-form" class="space-y-5" method="POST" action="" enctype="multipart/form-data">
         <input type="hidden" name="form_type" value="whistleblower">
         <div class="flex items-center gap-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl"><i class="fa-solid fa-lock text-yellow-400"></i><span class="text-xs text-yellow-300 font-medium"><?= sanitize($whistleData['notice'] ?? 'All reports are encrypted and handled confidentially.') ?></span></div>
-        <div class="flex items-center gap-3"><input type="checkbox" id="anonymous" name="anonymous" value="1" class="w-4 h-4 text-brandRed rounded border-slate-500 bg-slate-700 focus:ring-brandRed"><label for="anonymous" class="text-sm text-slate-300 font-medium">Submit anonymously</label></div>
+        <div class="flex items-center gap-3"><input type="checkbox" id="anonymous" name="anonymous" value="1" <?= isset($_POST['anonymous']) ? 'checked' : '' ?> class="w-4 h-4 text-brandRed rounded border-slate-500 bg-slate-700 focus:ring-brandRed"><label for="anonymous" class="text-sm text-slate-300 font-medium">Submit anonymously</label></div>
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Your Name</label><input type="text" name="wb_name" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all placeholder:text-slate-500" placeholder="Optional if anonymous"></div>
-          <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Email</label><input type="email" name="wb_email" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all placeholder:text-slate-500" placeholder="For follow-up (optional)"></div>
+          <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Your Name</label><input type="text" name="wb_name" value="<?= htmlspecialchars($_POST['wb_name'] ?? '') ?>" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all placeholder:text-slate-500" placeholder="Optional if anonymous"></div>
+          <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Email</label><input type="email" name="wb_email" value="<?= htmlspecialchars($_POST['wb_email'] ?? '') ?>" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all placeholder:text-slate-500" placeholder="For follow-up (optional)"></div>
         </div>
         <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Report Type <span class="text-brandRed">*</span></label>
           <select name="report_type" required class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all">
             <option value="">Select type...</option>
             <?php foreach ($whistleData['report_types'] ?? ['Corruption','Fraud','Harassment','Misuse of Funds','Child Abuse / Exploitation','Other Ethical Concern'] as $type): ?>
-            <option value="<?= sanitize($type) ?>"><?= sanitize($type) ?></option>
+            <option value="<?= sanitize($type) ?>" <?= (($_POST['report_type'] ?? '') === $type) ? 'selected' : '' ?>><?= sanitize($type) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
-        <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Description <span class="text-brandRed">*</span></label><textarea name="wb_description" required rows="5" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all resize-none placeholder:text-slate-500" placeholder="Provide as much detail as possible..."></textarea></div>
+        <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Description <span class="text-brandRed">*</span></label><textarea name="wb_description" required rows="5" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-white focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all resize-none placeholder:text-slate-500" placeholder="Provide as much detail as possible..."><?= htmlspecialchars($_POST['wb_description'] ?? '') ?></textarea></div>
         <div><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Supporting Evidence</label><input type="file" name="evidence" class="w-full bg-slate-700/50 border border-slate-600 px-4 py-3 rounded-xl text-sm text-slate-400 focus:ring-2 focus:ring-brandRed focus:border-brandRed outline-none transition-all file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-brandRed file:text-white file:text-xs file:font-bold" accept=".pdf,.doc,.docx,.jpg,.png"></div>
         <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-bold py-3.5 rounded-xl transition-all text-sm uppercase tracking-wider flex items-center justify-center gap-2 transform hover:-translate-y-0.5"><i class="fa-solid fa-paper-plane text-xs"></i> Submit Confidential Report</button>
       </form>
@@ -518,6 +530,8 @@ include dirname(__DIR__) . '/includes/header.php';
 <script>
 function setRating(val) {
   document.getElementById('rating-value').value = val;
+  const hint = document.getElementById('rating-hint');
+  if (hint) hint.classList.add('hidden');
   const stars = document.querySelectorAll('#rating-stars button');
   stars.forEach((btn, i) => {
     if (i < val) {
@@ -529,6 +543,26 @@ function setRating(val) {
     }
   });
 }
+
+// The star rating lives in a hidden input, which the browser's native
+// validation never checks - enforce it here before the POST.
+(function () {
+  const form = document.getElementById('feedback-form');
+  if (!form) return;
+  form.addEventListener('submit', function (e) {
+    const value = document.getElementById('rating-value');
+    if (!value || !value.value) {
+      e.preventDefault();
+      const hint = document.getElementById('rating-hint');
+      if (hint) hint.classList.remove('hidden');
+      document.getElementById('rating-stars').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+  });
+  // Restore the chosen stars when the page re-renders after a failed submit.
+  const stored = parseInt((document.getElementById('rating-value') || {}).value || '0', 10);
+  if (stored > 0) setRating(stored);
+})();
 </script>
 
 <?php
