@@ -3117,6 +3117,52 @@ function insertRow( string $table, array $data ): int {
     return ( int ) $pdo->lastInsertId();
 }
 
+/**
+ * Drop any payload key the table does not actually have so inserts keep
+ * working on databases that have not run the latest migration yet.
+ * Returns the data unchanged when the table shape cannot be read.
+ */
+function wrcFilterColumns( string $table, array $data ): array {
+    global $pdo;
+    try {
+        $columns = [];
+        foreach ( $pdo->query( "SHOW COLUMNS FROM `$table`" ) as $column ) {
+            $columns[ $column[ 'Field' ] ] = true;
+        }
+        if ( ! empty( $columns ) ) {
+            return array_intersect_key( $data, $columns );
+        }
+    } catch ( Throwable $e ) {
+        // Unknown table / no connection - pass through and let insertRow fail loudly.
+    }
+    return $data;
+}
+
+/**
+ * Push a notification into the admin bell (admin_notifications table).
+ * Never throws: a missing table must not break the public form that fired it.
+ *
+ * @param string $type  submission | donation | newsletter
+ * @param string $link  Admin-relative page the bell should open on click.
+ */
+function wrcNotifyAdmin( string $type, string $title, string $message = '', string $link = 'submissions.php' ): void {
+    global $pdo;
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT INTO admin_notifications (type, title, message, link, is_read, created_at) VALUES (?, ?, ?, ?, 0, ?)'
+        );
+        $stmt->execute( [
+            $type,
+            mb_substr( $title, 0, 255 ),
+            mb_substr( $message, 0, 500 ),
+            $link,
+            date( 'Y-m-d H:i:s' ),
+        ] );
+    } catch ( Throwable $e ) {
+        error_log( 'wrcNotifyAdmin failed: ' . $e->getMessage() );
+    }
+}
+
 function updateRow( string $table, array $data, array $conditions = [] ): bool {
     global $pdo;
     $set = [];

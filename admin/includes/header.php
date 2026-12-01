@@ -52,6 +52,63 @@ body {
 .font-heading {
     font-family: 'Fraunces', serif;
 }
+
+/* ───────────────────────────────────────────────────────────────
+   Compact, professional admin tables.
+   The Tailwind utilities on each cell (px-5 py-3, text-sm,
+   min-w-[980px]) are single-class selectors with no ID, so these
+   ID-scoped element rules win without !important and apply to
+   every admin table in one place: smaller type, tighter cells,
+   wrapping instead of runaway width (no heavy right-scroll).
+   ─────────────────────────────────────────────────────────────── */
+#main-content .overflow-x-auto table {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    border-collapse: collapse;
+}
+#main-content .overflow-x-auto table th,
+#main-content .overflow-x-auto table td {
+    padding: 7px 9px;
+    font-size: 12px;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+#main-content .overflow-x-auto table thead th {
+    font-size: 10.5px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+/* Inline badges/chips stay on one line; only prose wraps. */
+#main-content .overflow-x-auto table td .inline-flex {
+    white-space: nowrap;
+}
+/* Right-aligned action cells: keep icon buttons tight, wrap if tight. */
+#main-content .overflow-x-auto table td.text-right .flex {
+    flex-wrap: wrap;
+    gap: 3px;
+}
+/* Expanded detail rows + empty states keep comfortable padding. */
+#main-content .overflow-x-auto table td[colspan] {
+    padding: 16px;
+}
+#main-content .overflow-x-auto {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+#main-content .overflow-x-auto::-webkit-scrollbar {
+    height: 8px;
+}
+#main-content .overflow-x-auto::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 8px;
+}
+#main-content .overflow-x-auto::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
 </style>
 </head>
 <body class = 'bg-slate-100 text-slate-800 min-h-screen'>
@@ -75,6 +132,42 @@ body {
 <a href = '../index.php' target = '_blank' class = 'text-slate-500 hover:text-brandRed text-sm transition-colors' title = 'View Site'>
 <i class = 'fa-solid fa-external-link'></i>
 </a>
+
+<!-- Notification bell -->
+<?php
+// Unread count for the badge. Safe on databases that have not run
+// database/migration_form_notifications.sql yet.
+$notifUnread = 0;
+try {
+    if ( isset( $pdo ) && $pdo instanceof PDO ) {
+        $notifUnread = (int) $pdo->query( 'SELECT COUNT(*) FROM admin_notifications WHERE is_read = 0' )->fetchColumn();
+    }
+} catch ( Throwable $e ) {
+    $notifUnread = 0;
+}
+?>
+<div class = 'relative' id = 'notif-wrap'>
+<button type = 'button' id = 'notif-bell' aria-haspopup = 'true' aria-expanded = 'false' aria-label = 'Notifications'
+        class = 'relative text-slate-500 hover:text-brandRed p-2 rounded-lg hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-brandRed/20'>
+<i class = 'fa-solid fa-bell text-lg'></i>
+<span id = 'notif-badge' class = '<?= $notifUnread > 0 ? 'animate-pulse ' : '' ?>absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brandRed text-white text-[10px] font-extrabold items-center justify-center border-2 border-white' style = 'display:<?= $notifUnread > 0 ? 'flex' : 'none' ?>'><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span>
+</button>
+
+<!-- Bell dropdown -->
+<div id = 'notif-panel' class = 'hidden absolute right-0 mt-2 w-[340px] sm:w-[380px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 origin-top-right'>
+<div class = 'flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-200'>
+<p class = 'text-xs font-bold uppercase tracking-wider text-slate-500'><i class = 'fa-solid fa-bell text-brandRed mr-1.5'></i>Notifications</p>
+<button type = 'button' id = 'notif-clear' class = 'text-[11px] font-semibold text-brandRed hover:underline'>Mark all read</button>
+</div>
+<div id = 'notif-list' class = 'max-h-[340px] overflow-y-auto divide-y divide-slate-100'>
+<div class = 'px-4 py-6 text-center text-xs text-slate-400'><i class = 'fa-solid fa-spinner fa-spin mr-1'></i>Loading…</div>
+</div>
+<div class = 'px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-center'>
+<a href = 'submissions.php' class = 'text-[11px] font-semibold text-slate-500 hover:text-brandRed transition-colors'>Open submissions inbox <i class = 'fa-solid fa-arrow-right text-[9px]'></i></a>
+</div>
+</div>
+</div>
+
 <div class = 'flex items-center gap-2.5'>
 <div class = 'w-8 h-8 rounded-full brandRed flex items-center justify-center text-white text-xs font-bold'>
 <?= strtoupper( substr( $adminName, 0, 1 ) ) ?>
@@ -90,6 +183,206 @@ body {
 </div>
 </div>
 </header>
+
+<!-- Notification bell behaviour: open panel, poll for new form
+     submissions, mark read and redirect to the relevant table page. -->
+<script>
+( function () {
+    var bell = document.getElementById( 'notif-bell' );
+    var panel = document.getElementById( 'notif-panel' );
+    var list = document.getElementById( 'notif-list' );
+    var badge = document.getElementById( 'notif-badge' );
+    var clearBtn = document.getElementById( 'notif-clear' );
+    if ( !bell || !panel || !list ) return;
+
+    var CSRF = <?= json_encode( generateCSRF() ) ?>;
+    var lastUnread = parseInt( badge ? badge.textContent : '0', 10 ) || 0;
+    var seenMaxId = 0;
+    var pollMs = 20000; // 20s - light enough for any host
+
+    function setBadge( n ) {
+        lastUnread = n;
+        if ( !badge ) return;
+        badge.textContent = n > 99 ? '99+' : String( n );
+        badge.style.display = n > 0 ? 'flex' : 'none';
+        badge.classList.toggle( 'animate-pulse', n > 0 );
+    }
+
+    // n.age is seconds, computed server-side (avoids browser/server tz skew).
+    function timeAgo( n ) {
+        var s = Math.max( 0, parseInt( n.age, 10 ) || 0 );
+        if ( s < 60 ) return 'just now';
+        if ( s < 3600 ) return Math.floor( s / 60 ) + 'm ago';
+        if ( s < 86400 ) return Math.floor( s / 3600 ) + 'h ago';
+        return Math.floor( s / 86400 ) + 'd ago';
+    }
+
+    var TYPE_ICON = {
+        submission: 'fa-envelope-open-text',
+        donation: 'fa-hand-holding-dollar',
+        newsletter: 'fa-mail-bulk'
+    };
+
+    // Titles/messages are user-submitted form text - never inject raw.
+    // Entities are concatenated so this source stays literal-safe.
+    function esc( s ) {
+        var out = String( s == null ? '' : s );
+        var AMP = '&' + 'amp;', LT = '&' + 'lt;', GT = '&' + 'gt;',
+            QUOT = '&' + 'quot;', APOS = '&' + '#39;';
+        out = out.split( '&' ).join( AMP );
+        out = out.split( '<' ).join( LT );
+        out = out.split( '>' ).join( GT );
+        out = out.split( '"' ).join( QUOT );
+        out = out.split( "'" ).join( APOS );
+        return out;
+    }
+
+    function render( items ) {
+        if ( !items || !items.length ) {
+            list.innerHTML = '<div class="px-4 py-8 text-center text-xs text-slate-400">' +
+                '<i class="fa-regular fa-bell-slash text-2xl mb-2 block text-slate-300"></i>No notifications yet.' +
+                '<p class="mt-1 text-slate-300">New form submissions will appear here.</p></div>';
+            return;
+        }
+        list.innerHTML = items.map( function ( n ) {
+            var unread = parseInt( n.is_read, 10 ) === 0;
+            var icon = TYPE_ICON[ n.type ] || 'fa-envelope';
+            return '<a href="' + esc( n.link ) + '" data-id="' + parseInt( n.id, 10 ) + '" class="notif-item flex gap-3 px-4 py-3 transition-colors ' +
+                ( unread ? 'bg-brandRed/5 hover:bg-brandRed/10' : 'hover:bg-slate-50' ) + '">' +
+                '<span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ' +
+                ( unread ? 'bg-brandRed text-white' : 'bg-slate-100 text-slate-400' ) + '"><i class="fa-solid ' + icon + ' text-xs"></i></span>' +
+                '<span class="min-w-0 flex-1">' +
+                '<span class="block text-[13px] font-semibold ' + ( unread ? 'text-slate-900' : 'text-slate-600' ) + ' truncate">' + esc( n.title ) + '</span>' +
+                ( n.message ? '<span class="block text-[11px] text-slate-400 truncate">' + esc( n.message ) + '</span>' : '' ) +
+                '<span class="mt-0.5 block text-[10px] font-medium text-slate-300">' + timeAgo( n ) + '</span>' +
+                '</span>' +
+                ( unread ? '<span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brandRed"></span>' : '' ) +
+                '</a>';
+        } ).join( '' );
+    }
+
+    function post( action, extra ) {
+        var body = new FormData();
+        body.append( 'action', action );
+        body.append( 'csrf_token', CSRF );
+        Object.keys( extra || {} ).forEach( function ( k ) { body.append( k, extra[ k ] ); } );
+        return fetch( 'ajax-notifications.php', { method: 'POST', body: body, credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } );
+    }
+
+    function loadList() {
+        fetch( 'ajax-notifications.php?action=list', { credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( data ) {
+                render( data.notifications || [] );
+                setBadge( parseInt( data.unread, 10 ) || 0 );
+                var top = ( data.notifications || [] )[ 0 ];
+                if ( top ) seenMaxId = Math.max( seenMaxId, parseInt( top.id, 10 ) );
+            } )
+            .catch( function () {
+                list.innerHTML = '<div class="px-4 py-6 text-center text-xs text-slate-400">Notifications unavailable.</div>';
+            } );
+    }
+
+    // Open / close
+    bell.addEventListener( 'click', function ( e ) {
+        e.stopPropagation();
+        var hidden = panel.classList.toggle( 'hidden' );
+        bell.setAttribute( 'aria-expanded', hidden ? 'false' : 'true' );
+        if ( !hidden ) loadList();
+    } );
+    document.addEventListener( 'click', function ( e ) {
+        if ( !panel.classList.contains( 'hidden' ) && !panel.contains( e.target ) && !bell.contains( e.target ) ) {
+            panel.classList.add( 'hidden' );
+            bell.setAttribute( 'aria-expanded', 'false' );
+        }
+    } );
+    document.addEventListener( 'keydown', function ( e ) {
+        if ( e.key === 'Escape' ) { panel.classList.add( 'hidden' ); bell.setAttribute( 'aria-expanded', 'false' ); }
+    } );
+
+    // Click a notification: mark it read, then go to its table page.
+    list.addEventListener( 'click', function ( e ) {
+        var item = e.target.closest ? e.target.closest( '.notif-item' ) : null;
+        if ( !item ) return;
+        e.preventDefault();
+        var href = item.getAttribute( 'href' );
+        var id = parseInt( item.getAttribute( 'data-id' ), 10 );
+        if ( isNaN( id ) ) { window.location.href = href; return; }
+        post( 'mark_read', { id: id } )
+            .catch( function () {} )
+            .then( function () { window.location.href = href; } );
+    } );
+
+    // Mark all read
+    if ( clearBtn ) {
+        clearBtn.addEventListener( 'click', function () {
+            post( 'mark_all', {} )
+                .then( function ( data ) {
+                    setBadge( parseInt( data.unread, 10 ) || 0 );
+                    render( data.notifications || [] );
+                } )
+                .catch( function () {} );
+        } );
+    }
+
+    // Small toast shown when a new form submission lands while the
+    // admin is on another page. Clicking it opens the bell panel.
+    function toast( message ) {
+        var el = document.getElementById( 'notif-toast' );
+        if ( !el ) {
+            el = document.createElement( 'div' );
+            el.id = 'notif-toast';
+            el.style.cssText = 'position:fixed;top:76px;right:16px;z-index:60;' +
+                'background:#0E1F27;color:#fff;border-radius:14px;padding:12px 16px;' +
+                'box-shadow:0 18px 40px rgba(2,6,23,.35);cursor:pointer;' +
+                'display:flex;gap:10px;align-items:center;max-width:340px;' +
+                'transform:translateX(120%);transition:transform .3s cubic-bezier(.2,.9,.3,1.2)';
+            el.innerHTML = '<span style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;' +
+                'width:30px;height:30px;border-radius:50%;background:#ca0000">' +
+                '<i class="fa-solid fa-bell" style="font-size:13px"></i></span>' +
+                '<span style="min-width:0"><span id="notif-toast-title" style="display:block;font-size:13px;font-weight:600;line-height:1.3"></span>' +
+                '<span style="display:block;font-size:11px;opacity:.65;margin-top:2px">Click to view</span></span>';
+            document.body.appendChild( el );
+            el.addEventListener( 'click', function () {
+                el.style.transform = 'translateX(120%)';
+                bell.click();
+            } );
+        }
+        var title = document.getElementById( 'notif-toast-title' );
+        if ( title ) title.textContent = message;
+        el.style.transform = 'translateX(0)';
+        setTimeout( function () { el.style.transform = 'translateX(120%)'; }, 6000 );
+    }
+
+    // Poll for new form submissions
+    setInterval( function () {
+        if ( document.hidden ) return;
+        fetch( 'ajax-notifications.php?action=list', { credentials: 'same-origin' } )
+            .then( function ( r ) { return r.json(); } )
+            .then( function ( data ) {
+                var n = parseInt( data.unread, 10 ) || 0;
+                var grew = n > lastUnread;
+                setBadge( n );
+                if ( !panel.classList.contains( 'hidden' ) ) {
+                    if ( grew ) { render( data.notifications || [] ); }
+                    return;
+                }
+                // Panel closed: surface the newest unread row as a toast.
+                if ( grew ) {
+                    var top = ( data.notifications || [] ).filter( function ( x ) {
+                        return parseInt( x.is_read, 10 ) === 0;
+                    } )[ 0 ];
+                    if ( top && parseInt( top.id, 10 ) !== seenMaxId ) {
+                        seenMaxId = parseInt( top.id, 10 );
+                        toast( top.title );
+                    }
+                }
+            } )
+            .catch( function () {} );
+    }, pollMs );
+} )();
+</script>
 
 <!-- Sidebar Overlay ( mobile ) -->
 <div id = 'sidebar-overlay' class = 'fixed inset-0 bg-black/40 z-40 hidden lg:hidden' onclick = 'toggleSidebar()'></div>

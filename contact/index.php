@@ -91,18 +91,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'inquiry_label' => $inquiryLabel,
                 'subject' => $subject,
                 'message' => $message, 'inquiry_type' => $inquiryTypeMap[$inquiryLabel] ?? 'general',
+                'form_source' => 'contact',
                 'status' => 'new',
                 'submitted_at' => date('Y-m-d H:i:s'),
             ];
             try {
                 try {
-                    insertRow('contact_submissions', $row);
+                    insertRow('contact_submissions', wrcFilterColumns('contact_submissions', $row));
                 } catch (Throwable $e) {
                     // Older database without the organization/label columns.
-                    unset($row['organization'], $row['inquiry_label']);
-                    insertRow('contact_submissions', $row);
+                    unset($row['organization'], $row['inquiry_label'], $row['form_source']);
+                    insertRow('contact_submissions', wrcFilterColumns('contact_submissions', $row));
                 }
                 $contactSuccess = true;
+                wrcNotifyAdmin('submission', 'New contact form message', $name . ' — ' . $subject, 'submissions.php?form=contact');
             } catch (Throwable $e) {
                 error_log('contact form failed: ' . $e->getMessage());
                 $formError = 'We could not save your message right now. Please try again in a moment.';
@@ -122,14 +124,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $formError = 'Please select a rating by clicking one of the stars.';
         } elseif ($category && $feedbackMsg) {
             try {
-                insertRow('contact_submissions', [
+                insertRow('contact_submissions', wrcFilterColumns('contact_submissions', [
                     'full_name' => $name ?: 'Anonymous', 'email' => $email,
                     'subject' => 'Feedback: ' . $category,
                     'message' => $feedbackMsg, 'inquiry_type' => 'general',
+                    'form_source' => 'feedback',
                     'rating' => $rating, 'status' => 'new',
                     'submitted_at' => date('Y-m-d H:i:s'),
-                ]);
+                ]));
                 $feedbackSuccess = true;
+                wrcNotifyAdmin('submission', 'New feedback received', ($name ?: 'Anonymous') . ' rated ' . $rating . '/5 — ' . $category, 'submissions.php?form=feedback');
             } catch (Throwable $e) {
                 error_log('feedback form failed: ' . $e->getMessage());
                 $formError = 'We could not save your feedback right now. Please try again in a moment.';
@@ -162,18 +166,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'subject' => 'Whistleblower: ' . $reportType,
                         'message' => $description . ($attachment ? "\nEvidence: " . $attachment : ''),
                         'inquiry_type' => 'general', 'is_anonymous' => $anonymous,
+                        'form_source' => 'whistleblower',
                         'attachment' => $attachment,
                         'status' => 'new',
                         'submitted_at' => date('Y-m-d H:i:s'),
                     ];
                     try {
-                        insertRow('contact_submissions', $whistleRow);
+                        insertRow('contact_submissions', wrcFilterColumns('contact_submissions', $whistleRow));
                     } catch (Throwable $schemaError) {
                         // Older database without the attachment column.
-                        unset($whistleRow['attachment']);
-                        insertRow('contact_submissions', $whistleRow);
+                        unset($whistleRow['attachment'], $whistleRow['form_source']);
+                        insertRow('contact_submissions', wrcFilterColumns('contact_submissions', $whistleRow));
                     }
                     $whistleSuccess = true;
+                    wrcNotifyAdmin('submission', 'New whistleblower report', $reportType . ($anonymous ? ' (anonymous)' : ' — ' . $name), 'submissions.php?form=whistleblower');
                 } catch (Throwable $e) {
                     error_log('whistleblower form failed: ' . $e->getMessage());
                     $formError = 'We could not save your report right now. Please try again in a moment.';

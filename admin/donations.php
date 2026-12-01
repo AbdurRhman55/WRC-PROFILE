@@ -349,7 +349,7 @@ include __DIR__ . '/includes/header.php';
   </div>
   <?php else: ?>
   <div class="overflow-x-auto">
-    <table class="w-full min-w-[980px] text-left">
+    <table class="w-full text-left">
       <thead>
         <tr class="border-b border-slate-100 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400">
           <th class="px-5 py-3">Donor</th>

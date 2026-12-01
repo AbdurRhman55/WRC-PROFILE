@@ -291,13 +291,28 @@ CREATE TABLE contact_submissions (
     phone VARCHAR(50),
     subject VARCHAR(255) NOT NULL,
     inquiry_type ENUM('general','program','donation','partnership','media','career','volunteer','membership') NOT NULL DEFAULT 'general',
+    form_source VARCHAR(32) NULL DEFAULT NULL,
     message TEXT NOT NULL,
     rating TINYINT DEFAULT NULL,
     is_anonymous TINYINT(1) DEFAULT 0,
     volunteer_interest BOOLEAN DEFAULT FALSE,
     attachment VARCHAR(255) NULL DEFAULT NULL,
     status ENUM('new','read','replied','archived','shortlisted','rejected') DEFAULT 'new',
-    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_cs_form_source (form_source)
+) ENGINE=InnoDB;
+
+-- Feeds the bell icon in the admin top bar: one row per public form event.
+CREATE TABLE admin_notifications (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(32) NOT NULL DEFAULT 'submission',
+    title VARCHAR(255) NOT NULL,
+    message VARCHAR(500) DEFAULT NULL,
+    link VARCHAR(255) NOT NULL DEFAULT 'submissions.php',
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_an_unread (is_read),
+    KEY idx_an_created (created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE newsletter_subscribers (

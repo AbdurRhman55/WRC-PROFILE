@@ -3,6 +3,12 @@ $activeFile = basename($_SERVER['PHP_SELF']);
 $activePageKey = $_GET['page'] ?? '';
 $isPagesSection = ($activeFile === 'pages.php');
 
+// Which public-form tab is open (Admin > Contact Submissions ?form=...).
+$activeFormKey = ($activeFile === 'submissions.php') ? (string) ($_GET['form'] ?? '') : null;
+$formTabsList = function_exists('adminFormTabs') ? adminFormTabs() : [];
+$formUnread = function_exists('adminUnreadByForm') ? adminUnreadByForm() : [];
+$isFormsSection = ($activeFormKey !== null && array_key_exists($activeFormKey, $formTabsList));
+
 // Live counters that turn the sidebar into a notification area: the red pill
 // on Contact Submissions is the number of submissions still marked "new".
 $unreadSubmissions = 0;
@@ -54,7 +60,7 @@ $navGroups = [
         ['file' => 'bank-accounts.php', 'label' => 'Bank Accounts', 'icon' => 'fa-building-columns'],
     ]],
     ['label' => 'Engagement', 'items' => [
-        ['file' => 'submissions.php', 'label' => 'Contact Submissions', 'icon' => 'fa-envelope-open-text', 'count' => $unreadSubmissions, 'countLabel' => 'new'],
+        ['file' => 'submissions.php', 'label' => 'Contact Submissions', 'icon' => 'fa-envelope-open-text', 'count' => $unreadSubmissions, 'countLabel' => 'new', 'formsMenu' => true],
         ['file' => 'newsletter.php', 'label' => 'Newsletter Subscribers', 'icon' => 'fa-mail-bulk', 'count' => $activeSubscribers],
     ]],
     ['label' => 'Config', 'items' => [
@@ -129,6 +135,25 @@ $pagesList = [
           </span>
           <?php endif; ?>
         </a>
+        <?php if (!empty($item['formsMenu']) && !empty($formTabsList)): ?>
+        <!-- "All Forms" button: each public form opens its own submissions tab -->
+        <button type="button" onclick="toggleFormsDropdown()" id="formsToggle"
+           class="pages-dropdown-toggle w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all <?= $isFormsSection ? 'bg-brandRed/10 text-brandRed' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' ?>">
+          <i class="fa-solid fa-filter w-4 text-center text-[12px] <?= $isFormsSection ? 'text-brandRed' : 'text-slate-400' ?>"></i>
+          <span>All Forms</span>
+          <i class="fa-solid fa-chevron-down chevron ml-auto"></i>
+        </button>
+        <div id="formsSubmenu" class="pages-submenu <?= $isFormsSection ? 'open' : '' ?>">
+          <?php foreach ($formTabsList as $fKey => $fLabel): ?>
+          <a href="submissions.php<?= $fKey !== '' ? '?form=' . urlencode($fKey) : '' ?>" class="pages-sub-item <?= ($activeFormKey === $fKey) ? 'active' : '' ?>">
+            <?= $fLabel ?>
+            <?php if ($fKey !== '' && !empty($formUnread[$fKey])): ?>
+            <span class="badge"><?= (int) $formUnread[$fKey] ?></span>
+            <?php endif; ?>
+          </a>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
         <?php endforeach; ?>
       </div>
     </div>
@@ -175,6 +200,14 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', toggleSideb
 function togglePagesDropdown() {
   const submenu = document.getElementById('pagesSubmenu');
   const toggle = document.getElementById('pagesToggle');
+  submenu.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+function toggleFormsDropdown() {
+  const submenu = document.getElementById('formsSubmenu');
+  const toggle = document.getElementById('formsToggle');
+  if (!submenu || !toggle) return;
   submenu.classList.toggle('open');
   toggle.classList.toggle('open');
 }

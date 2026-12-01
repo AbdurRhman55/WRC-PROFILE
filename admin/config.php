@@ -56,6 +56,54 @@ function verifyCSRF( string $token ): bool {
     return isset( $_SESSION[ 'csrf_token' ] ) && hash_equals( $_SESSION[ 'csrf_token' ], $token );
 }
 
+/**
+ * The public website forms, keyed by contact_submissions.form_source.
+ * One source of truth for:
+ *   - the "All Forms" dropdown on Admin > Contact Submissions
+ *   - the sidebar submenu below Contact Submissions
+ *   - the notification bell's redirect targets
+ * An empty key means "everything in this inbox" (the unfiltered view).
+ */
+function adminFormTabs(): array {
+    return [
+        ''              => 'All Submissions',
+        'contact'       => 'Contact Form',
+        'feedback'      => 'Feedback',
+        'whistleblower' => 'Whistleblower',
+        'volunteer'     => 'Volunteer',
+        'job_apply'     => 'Job Applications',
+        'internship'    => 'Internship',
+        'partner'       => 'Partnership',
+        'membership'    => 'Membership',
+        'donation'      => 'Donation Pledge',
+    ];
+}
+
+/**
+ * Unread (status = "new") submissions grouped by the form that produced
+ * them, used for the per-form badges in the sidebar submenu.
+ * Returns [] when form_source has not been migrated yet.
+ */
+function adminUnreadByForm(): array {
+    global $pdo;
+    try {
+        $rows = $pdo->query( "SELECT form_source, COUNT(*) AS c FROM contact_submissions WHERE status = 'new' GROUP BY form_source" )->fetchAll();
+    } catch ( Throwable $e ) {
+        return [];
+    }
+    $out = [];
+    foreach ( $rows as $row ) {
+        $key = (string) ( $row[ 'form_source' ] ?? '' );
+        // Rows written before the migration carry no source; they are
+        // generic contact enquiries for badge purposes.
+        if ( $key === '' || $key === '0' ) {
+            $key = 'contact';
+        }
+        $out[ $key ] = ( $out[ $key ] ?? 0 ) + (int) $row[ 'c' ];
+    }
+    return $out;
+}
+
 function uploadWidget( string $name, string $label, string $currentValue = '', string $type = 'image', ?string $id = null ): void {
     $inputId = $id ?? $name;
     ?>

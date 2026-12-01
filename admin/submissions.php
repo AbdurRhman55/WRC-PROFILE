@@ -4,6 +4,11 @@ requireLogin();
 
 $pageTitle = 'Contact Submissions';
 
+// Every public form that lands in this inbox. The dropdown (header button +
+// sidebar submenu) routes each form to its own tab via ?form=<key>.
+// Defined before the POST handler so status actions can return to the tab.
+$formTabs = adminFormTabs();
+
 if (isPost()) {
     if (!isset($_POST['csrf_token']) || !verifyCSRF($_POST['csrf_token'])) {
         setFlash('error', 'Invalid security token.');
@@ -11,6 +16,12 @@ if (isPost()) {
     }
 
     global $pdo;
+
+    // Keep the admin on the form tab they are working in after any action.
+    $returnTab = '';
+    if (isset($_POST['return_form']) && array_key_exists((string) $_POST['return_form'], $formTabs) && (string) $_POST['return_form'] !== '') {
+        $returnTab = '?form=' . urlencode((string) $_POST['return_form']);
+    }
 
     if (isset($_POST['update_status'])) {
         $id = (int) $_POST['submission_id'];
@@ -23,12 +34,37 @@ if (isPost()) {
         } else {
             setFlash('error', 'Invalid status value.');
         }
-        redirect('submissions.php');
+        redirect('submissions.php' . $returnTab);
     }
 }
 
 $filterStatus = $_GET['status'] ?? '';
 $filterType = $_GET['inquiry_type'] ?? '';
+$filterForm = $_GET['form'] ?? '';
+
+if (!array_key_exists($filterForm, $formTabs)) {
+    $filterForm = '';
+}
+$formTabLabel = $formTabs[$filterForm];
+
+global $pdo;
+
+// Only filter on form_source when the column exists (pre-migration safe).
+$hasFormSource = false;
+try {
+    foreach ($pdo->query('SHOW COLUMNS FROM contact_submissions') as $col) {
+        if (($col['Field'] ?? '') === 'form_source') {
+            $hasFormSource = true;
+            break;
+        }
+    }
+} catch (Throwable $e) {
+    $hasFormSource = false;
+}
+if ($filterForm !== '' && !$hasFormSource) {
+    $filterForm = '';
+    $formTabLabel = $formTabs[''];
+}
 
 $conditions = [];
 $params = [];
@@ -42,8 +78,11 @@ if ($filterType !== '' && in_array($filterType, ['general', 'program', 'donation
     $where[] = "`inquiry_type` = ?";
     $params[] = $filterType;
 }
+if ($filterForm !== '') {
+    $where[] = "`form_source` = ?";
+    $params[] = $filterForm;
+}
 
-global $pdo;
 $sql = "SELECT * FROM contact_submissions";
 if (!empty($where)) {
     $sql .= " WHERE " . implode(' AND ', $where);
@@ -78,10 +117,21 @@ include __DIR__ . '/includes/header.php';
 
 <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-bold text-slate-900 font-heading">Contact Submissions</h1>
-    <p class="text-slate-500 text-sm mt-1">Every message, application and enquiry received through the website's forms, in one inbox.</p>
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <h1 class="text-2xl font-bold text-slate-900 font-heading"><?= $filterForm !== '' ? htmlspecialchars($formTabLabel) : 'Contact Submissions' ?></h1>
+      <?php if ($filterForm !== ''): ?>
+      <a href="submissions.php" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-brandRed/10 text-brandRed px-2.5 py-1 rounded-full hover:bg-brandRed hover:text-white transition-colors" title="Show all submissions">
+        <i class="fa-solid fa-xmark"></i> Clear tab
+      </a>
+      <?php endif; ?>
+    </div>
+    <p class="text-slate-500 text-sm mt-1">
+      <?= $filterForm !== ''
+          ? 'Showing only “' . htmlspecialchars($formTabLabel) . '” submissions. Pick another form below.'
+          : "Every message, application and enquiry received through the website's forms, in one inbox." ?>
+    </p>
   </div>
-  <div class="flex items-center gap-3 text-sm text-slate-500">
+  <div class="flex items-center gap-3 text-sm text-slate-500 flex-wrap">
     <?php $newCount = count(array_filter($submissions, static fn($s) => ($s['status'] ?? '') === 'new')); ?>
     <?php if ($newCount > 0): ?>
     <span class="inline-flex items-center gap-1.5 bg-brandRed text-white rounded-xl px-4 py-2 font-bold shadow-sm">
@@ -93,12 +143,48 @@ include __DIR__ . '/includes/header.php';
       <i class="fa-solid fa-envelope text-brandRed"></i>
       <?= count($submissions) ?> total
     </span>
+
+    <!-- Form selector: routes each public form to its own tab -->
+    <div class="relative" id="form-tab-wrap">
+      <button type="button" id="form-tab-btn" aria-expanded="false" aria-haspopup="menu"
+              class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2 font-semibold text-slate-700 hover:border-brandRed hover:text-brandRed transition-colors shadow-sm">
+        <i class="fa-solid fa-filter text-brandRed"></i>
+        <?= $filterForm !== '' ? htmlspecialchars($formTabLabel) : 'All Forms' ?>
+        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+      </button>
+      <div id="form-tab-menu" role="menu" class="hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-30">
+        <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">Jump to form</p>
+        <?php foreach ($formTabs as $key => $label): ?>
+        <a href="submissions.php<?= $key !== '' ? '?form=' . urlencode($key) : '' ?>" role="menuitem"
+           class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors <?= $filterForm === $key ? 'bg-brandRed text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' ?>">
+          <i class="fa-solid <?= $key === $filterForm ? 'fa-check' : 'fa-circle-dot' ?> w-3.5 text-center text-[10px] <?= $filterForm === $key ? 'text-white' : 'text-slate-300' ?>"></i>
+          <?= htmlspecialchars($label) ?>
+          <?php if ($key !== ''): ?>
+          <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full <?= $filterForm === $key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400' ?>">tab</span>
+          <?php else: ?>
+          <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full <?= $filterForm === $key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400' ?>">all</span>
+          <?php endif; ?>
+        </a>
+        <?php endforeach; ?>
+        <div class="border-t border-slate-100 my-1"></div>
+        <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">Other form tables</p>
+        <a href="donations.php" role="menuitem" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+          <i class="fa-solid fa-hand-holding-dollar w-3.5 text-center text-[10px] text-slate-300"></i> Donation Pledges
+        </a>
+        <a href="newsletter.php" role="menuitem" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+          <i class="fa-solid fa-mail-bulk w-3.5 text-center text-[10px] text-slate-300"></i> Newsletter Subscribers
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 
 <!-- Filters -->
 <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6">
   <form method="GET" class="flex flex-col sm:flex-row gap-3">
+    <?php if ($filterForm !== ''): ?>
+    <input type="hidden" name="form" value="<?= htmlspecialchars($filterForm) ?>">
+    <?php endif; ?>
     <div class="flex-1">
       <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Status</label>
       <select name="status" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brandRed/20 focus:border-brandRed transition-colors">
@@ -130,7 +216,7 @@ include __DIR__ . '/includes/header.php';
         <i class="fa-solid fa-filter mr-1"></i> Filter
       </button>
       <?php if ($filterStatus !== '' || $filterType !== ''): ?>
-      <a href="submissions.php" class="bg-slate-100 text-slate-600 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-200 transition-colors">
+      <a href="submissions.php<?= $filterForm !== '' ? '?form=' . urlencode($filterForm) : '' ?>" class="bg-slate-100 text-slate-600 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-200 transition-colors">
         Clear
       </a>
       <?php endif; ?>
@@ -318,6 +404,37 @@ document.querySelectorAll('.submission-row').forEach(function(row) {
     }
   });
 });
+
+// Form selector dropdown
+(function() {
+  var btn = document.getElementById('form-tab-btn');
+  var menu = document.getElementById('form-tab-menu');
+  if (!btn || !menu) return;
+  function close() { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); }
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    var open = menu.classList.toggle('hidden');
+    btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+  });
+  document.addEventListener('click', function(e) {
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btn) close();
+  });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close(); });
+})();
+
+// Status actions must return to the active form tab.
+(function() {
+  var tab = <?= json_encode($filterForm) ?>;
+  if (!tab) return;
+  document.querySelectorAll('form[method="POST"]').forEach(function(form) {
+    if (form.querySelector('input[name="return_form"]')) return;
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'return_form';
+    input.value = tab;
+    form.appendChild(input);
+  });
+})();
 </script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

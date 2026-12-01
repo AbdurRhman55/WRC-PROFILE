@@ -27,4 +27,6 @@ insertRow('newsletter_subscribers', [
     'is_active' => 1,
 ]);
 
+wrcNotifyAdmin('newsletter', 'New newsletter subscriber', $email, 'newsletter.php');
+
 echo json_encode(['success' => true, 'message' => 'Successfully subscribed']);

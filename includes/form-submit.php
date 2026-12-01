@@ -53,6 +53,18 @@ $attachment      = null;
 $successTitle    = 'Submitted Successfully';
 $successMessage  = 'Thank you! Your submission has been received.';
 
+// Which public form produced this row. Admin > Submissions routes each
+// value to its own tab, and the bell links straight to it.
+$formSource = $formType;
+$formLabels  = [
+    'volunteer'   => 'Volunteer Application',
+    'job_apply'   => 'Job Application',
+    'internship'  => 'Internship Application',
+    'partner'     => 'Partnership Inquiry',
+    'membership'  => 'Membership Registration',
+    'donation'    => 'Donation Pledge',
+];
+
 // ---------------------------------------------
 // Per-form handling
 // ---------------------------------------------
@@ -288,6 +300,14 @@ switch ($formType) {
             break;
         }
 
+        // Pledge saved in the Donations table - bell goes to that screen.
+        wrcNotifyAdmin(
+            'donation',
+            'New donation pledge',
+            $name . ' pledged ' . $currency . ' ' . number_format($amountValue, 2) . ' (' . $cause['label'] . ')',
+            'donations.php'
+        );
+
         echo json_encode([
             'success' => true,
             'title'   => 'Thank You for Your Generosity',
@@ -337,6 +357,7 @@ $payload = [
     'subject'           => $subject,
     'message'           => implode("\n", $messageParts),
     'inquiry_type'      => $inquiryType,
+    'form_source'       => $formSource,
     'volunteer_interest'=> $volunteerFlag,
     'status'            => 'new',
     'submitted_at'      => date('Y-m-d H:i:s'),
@@ -385,6 +406,14 @@ try {
     error_log('form-submit.php insert failed: ' . $e->getMessage());
     fail('We could not save your submission right now. Please try again in a moment.');
 }
+
+// Bell: route the admin to this form's own submissions tab.
+wrcNotifyAdmin(
+    'submission',
+    'New ' . strtolower($formLabels[$formSource] ?? $formSource),
+    $name . ' — ' . $subject,
+    'submissions.php?form=' . urlencode($formSource)
+);
 
 echo json_encode([
     'success' => true,
