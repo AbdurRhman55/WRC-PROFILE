@@ -63,39 +63,15 @@ foreach ($contactInfo as $infoItem) {
     }
 }
 
-// Quick-contact chips: Phone + WhatsApp, shown on both sides of the
-// contact form section. Values come from the same dashboard-managed
-// contact info the section used to render as cards, with the published
-// numbers as the fallback.
-$quickPhone = '+92 (091) 9222780';
-$quickWa    = '0325-2444422';
+// WhatsApp shown beside each office phone. Offices fall back to the
+// single published WRC WhatsApp stored with the dashboard contact info.
+$officeWhatsapp = '';
 foreach ($contactInfo as $infoItem) {
-    $infoLabel = strtolower(trim((string) ($infoItem['label'] ?? '')));
-    $infoVal   = trim((string) ($infoItem['value'] ?? ''));
-    if ($infoVal === '') {
-        continue;
-    }
-    if ($infoLabel === 'phone') {
-        $quickPhone = $infoVal;
-    } elseif ($infoLabel === 'whatsapp') {
-        $quickWa = $infoVal;
+    if (strtolower(trim((string) ($infoItem['label'] ?? ''))) === 'whatsapp') {
+        $officeWhatsapp = trim((string) ($infoItem['value'] ?? ''));
+        break;
     }
 }
-$quickTel = phoneHref($quickPhone);
-$quickWaDigits = preg_replace('/[^0-9]/', '', $quickWa);
-if (strpos($quickWaDigits, '0') === 0) {
-    $quickWaDigits = '92' . substr($quickWaDigits, 1);
-} elseif (strpos($quickWaDigits, '92') !== 0 && strpos($quickWaDigits, '9') !== 0) {
-    $quickWaDigits = '92' . $quickWaDigits;
-}
-$chipPhone = '<a href="tel:' . sanitize($quickTel) . '" class="group inline-flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-all hover:border-brandRed hover:text-brandRed">'
-    . '<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brandRed/10 text-brandRed transition-colors group-hover:bg-brandRed group-hover:text-white"><i class="fa-solid fa-phone text-xs"></i></span>'
-    . '<span class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Phone</span>'
-    . '<span class="block leading-snug">' . sanitize($quickPhone) . '</span></span></a>';
-$chipWa = '<a href="https://wa.me/' . sanitize($quickWaDigits) . '" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-all hover:border-emerald-500 hover:bg-emerald-500 hover:text-white">'
-    . '<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-white group-hover:text-emerald-600"><i class="fa-brands fa-whatsapp text-sm"></i></span>'
-    . '<span class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">WhatsApp</span>'
-    . '<span class="block leading-snug">' . sanitize($quickWa) . '</span></span></a>';
 
 // Phone numbers display in full and dial via phoneHref() from functions.php.
 
@@ -369,6 +345,30 @@ include dirname(__DIR__) . '/includes/header.php';
           </span>
         </a>
         <?php endif; ?>
+        <?php
+        // WhatsApp shown beside every office phone. An office-specific value
+        // wins; otherwise all offices share the published WRC WhatsApp.
+        $officeWa = trim((string) ($office['whatsapp'] ?? '')) ?: $officeWhatsapp;
+        $officeWaDigits = preg_replace('/[^0-9]/', '', $officeWa);
+        if ($officeWaDigits !== '') {
+            if (strpos($officeWaDigits, '0') === 0) {
+                $officeWaDigits = '92' . substr($officeWaDigits, 1);
+            } elseif (strpos($officeWaDigits, '92') !== 0 && strpos($officeWaDigits, '9') !== 0) {
+                $officeWaDigits = '92' . $officeWaDigits;
+            }
+        }
+        ?>
+        <?php if ($officeWa !== '' && $officeWaDigits !== ''): ?>
+        <a href="https://wa.me/<?= sanitize($officeWaDigits) ?>" target="_blank" rel="noopener noreferrer" class="group mb-4 flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-50/60 px-4 py-3 transition-all hover:border-emerald-500 hover:bg-emerald-500">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-sm transition-colors group-hover:bg-white group-hover:text-emerald-600">
+            <i class="fa-brands fa-whatsapp text-base"></i>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700 transition-colors group-hover:text-white/85">WhatsApp</span>
+            <span class="block truncate text-[15px] font-bold leading-snug text-slate-900 transition-colors group-hover:text-white"><?= sanitize($officeWa) ?></span>
+          </span>
+        </a>
+        <?php endif; ?>
         <div class="space-y-2.5 text-sm text-slate-500 mb-5">
           <?php if (!empty($office['email'])): ?>
           <div class="flex items-center gap-3"><i class="fa-solid fa-envelope text-brandRed text-xs w-4"></i> <a href="mailto:<?= sanitize($office['email']) ?>" class="transition-colors hover:text-brandRed"><?= sanitize($office['email']) ?></a></div>
@@ -413,10 +413,6 @@ include dirname(__DIR__) . '/includes/header.php';
           <i class="fa-solid fa-hand-holding-heart text-brandRed mt-0.5"></i>
           <p class="text-xs leading-relaxed text-slate-600"><?= sanitize($formClosing) ?></p>
         </div>
-        <!-- Phone + WhatsApp quick contacts (same strip also sits on the form) -->
-        <div class="flex flex-wrap gap-3">
-          <?= $chipPhone . $chipWa ?>
-        </div>
       </div>
 
       <!-- RIGHT: Form -->
@@ -427,13 +423,6 @@ include dirname(__DIR__) . '/includes/header.php';
           <?php elseif ($failedFormType === 'contact' || ($_GET['error'] ?? '') === 'contact'): ?>
           <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> <?= sanitize($failedFormType === 'contact' ? $formError : 'Your message could not be sent. Please check the required fields and try again.') ?></div>
           <?php endif; ?>
-          <!-- Phone + WhatsApp quick contacts (same strip also sits on the left) -->
-          <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-            <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400"><i class="fa-solid fa-headset text-brandRed mr-1.5"></i>Prefer to talk?</p>
-            <div class="flex flex-wrap gap-2.5">
-              <?= $chipPhone . $chipWa ?>
-            </div>
-          </div>
           <form id="contact-form" class="space-y-5" method="POST" action="">
             <input type="hidden" name="form_type" value="contact">
             <div class="grid sm:grid-cols-2 gap-4">
