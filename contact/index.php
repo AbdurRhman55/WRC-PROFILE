@@ -63,6 +63,40 @@ foreach ($contactInfo as $infoItem) {
     }
 }
 
+// Quick-contact chips: Phone + WhatsApp, shown on both sides of the
+// contact form section. Values come from the same dashboard-managed
+// contact info the section used to render as cards, with the published
+// numbers as the fallback.
+$quickPhone = '+92 (091) 9222780';
+$quickWa    = '0325-2444422';
+foreach ($contactInfo as $infoItem) {
+    $infoLabel = strtolower(trim((string) ($infoItem['label'] ?? '')));
+    $infoVal   = trim((string) ($infoItem['value'] ?? ''));
+    if ($infoVal === '') {
+        continue;
+    }
+    if ($infoLabel === 'phone') {
+        $quickPhone = $infoVal;
+    } elseif ($infoLabel === 'whatsapp') {
+        $quickWa = $infoVal;
+    }
+}
+$quickTel = phoneHref($quickPhone);
+$quickWaDigits = preg_replace('/[^0-9]/', '', $quickWa);
+if (strpos($quickWaDigits, '0') === 0) {
+    $quickWaDigits = '92' . substr($quickWaDigits, 1);
+} elseif (strpos($quickWaDigits, '92') !== 0 && strpos($quickWaDigits, '9') !== 0) {
+    $quickWaDigits = '92' . $quickWaDigits;
+}
+$chipPhone = '<a href="tel:' . sanitize($quickTel) . '" class="group inline-flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-all hover:border-brandRed hover:text-brandRed">'
+    . '<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brandRed/10 text-brandRed transition-colors group-hover:bg-brandRed group-hover:text-white"><i class="fa-solid fa-phone text-xs"></i></span>'
+    . '<span class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Phone</span>'
+    . '<span class="block leading-snug">' . sanitize($quickPhone) . '</span></span></a>';
+$chipWa = '<a href="https://wa.me/' . sanitize($quickWaDigits) . '" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-all hover:border-emerald-500 hover:bg-emerald-500 hover:text-white">'
+    . '<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-white group-hover:text-emerald-600"><i class="fa-brands fa-whatsapp text-sm"></i></span>'
+    . '<span class="min-w-0"><span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">WhatsApp</span>'
+    . '<span class="block leading-snug">' . sanitize($quickWa) . '</span></span></a>';
+
 // Phone numbers display in full and dial via phoneHref() from functions.php.
 
 // Handle form submissions
@@ -379,36 +413,9 @@ include dirname(__DIR__) . '/includes/header.php';
           <i class="fa-solid fa-hand-holding-heart text-brandRed mt-0.5"></i>
           <p class="text-xs leading-relaxed text-slate-600"><?= sanitize($formClosing) ?></p>
         </div>
-        <div class="space-y-3">
-          <?php foreach ($contactInfo as $info): ?>
-          <?php
-            $infoValue = trim((string) ($info['value'] ?? ''));
-            $infoIcon  = (string) ($info['icon'] ?? 'fa-phone');
-            $infoBrand = strpos($infoIcon, 'fa-brands') !== false;
-            $infoTel   = (!$infoBrand && strpos($infoIcon, 'phone') !== false) ? phoneHref($infoValue) : '';
-            $infoWa    = $infoBrand && strpos($infoIcon, 'whatsapp') !== false ? preg_replace('/[^0-9]/', '', $infoValue) : '';
-            if ($infoWa !== '') {
-                if (strpos($infoWa, '0') === 0) $infoWa = '92' . substr($infoWa, 1);
-                elseif (strpos($infoWa, '92') !== 0 && strpos($infoWa, '9') !== 0) $infoWa = '92' . $infoWa;
-            }
-            $infoMail  = (strpos($infoIcon, 'envelope') !== false && filter_var($infoValue, FILTER_VALIDATE_EMAIL)) ? $infoValue : '';
-          ?>
-          <div class="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-200 hover:shadow-md transition-all">
-            <div class="w-10 h-10 rounded-lg bg-brandRed/10 flex items-center justify-center shrink-0"><i class="<?= $infoBrand ? 'fa-brands' : 'fa-solid' ?> <?= sanitize($infoIcon) ?> text-brandRed"></i></div>
-            <div>
-              <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider"><?= sanitize($info['label'] ?? '') ?></p>
-              <?php if ($infoWa !== ''): ?>
-              <a href="https://wa.me/<?= sanitize($infoWa) ?>" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-slate-900 transition-colors hover:text-brandRed"><?= sanitize($infoValue) ?></a>
-              <?php elseif ($infoTel !== ''): ?>
-              <a href="tel:<?= sanitize($infoTel) ?>" class="text-sm font-bold text-slate-900 transition-colors hover:text-brandRed"><?= sanitize($infoValue) ?></a>
-              <?php elseif ($infoMail !== ''): ?>
-              <a href="mailto:<?= sanitize($infoMail) ?>" class="text-sm font-bold text-slate-900 transition-colors hover:text-brandRed"><?= sanitize($infoMail) ?></a>
-              <?php else: ?>
-              <p class="text-sm font-bold text-slate-900"><?= sanitize($infoValue) ?></p>
-              <?php endif; ?>
-            </div>
-          </div>
-          <?php endforeach; ?>
+        <!-- Phone + WhatsApp quick contacts (same strip also sits on the form) -->
+        <div class="flex flex-wrap gap-3">
+          <?= $chipPhone . $chipWa ?>
         </div>
       </div>
 
@@ -420,6 +427,13 @@ include dirname(__DIR__) . '/includes/header.php';
           <?php elseif ($failedFormType === 'contact' || ($_GET['error'] ?? '') === 'contact'): ?>
           <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-6 flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i> <?= sanitize($failedFormType === 'contact' ? $formError : 'Your message could not be sent. Please check the required fields and try again.') ?></div>
           <?php endif; ?>
+          <!-- Phone + WhatsApp quick contacts (same strip also sits on the left) -->
+          <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+            <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400"><i class="fa-solid fa-headset text-brandRed mr-1.5"></i>Prefer to talk?</p>
+            <div class="flex flex-wrap gap-2.5">
+              <?= $chipPhone . $chipWa ?>
+            </div>
+          </div>
           <form id="contact-form" class="space-y-5" method="POST" action="">
             <input type="hidden" name="form_type" value="contact">
             <div class="grid sm:grid-cols-2 gap-4">
