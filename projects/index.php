@@ -690,6 +690,23 @@ include dirname(__DIR__) . '/includes/header.php';
   }
   if (searchClearBtn) searchClearBtn.addEventListener('click', clearSearch);
 
+  // Deep link support: /projects/index.php?q=<keyword> lands pre-filtered on
+  // that keyword. The "+N more" links on Where We Work use it to open exactly
+  // the projects behind a district's count. Without the parameter the page
+  // behaves exactly as before.
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var presetQuery = (params.get('q') || '').trim();
+    if (presetQuery && searchInput) {
+      searchInput.value = presetQuery;
+      applySearch(presetQuery);
+      var portfolio = document.getElementById('portfolio');
+      if (portfolio && portfolio.scrollIntoView) {
+        portfolio.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  })();
+
   // Status filter tabs
   document.querySelectorAll('.filter-tab').forEach(function(tab) {
     tab.addEventListener('click', function() {
