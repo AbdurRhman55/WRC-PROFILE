@@ -249,6 +249,9 @@ foreach ($projectsAll as $proj) {
             'name' => $area['label'],
             'district_count' => count($areaDistricts),
             'projects' => [],
+            // Title => project status, so the Key Districts cards can label
+            // every project with its own status instead of a hardcoded word.
+            'project_status' => [],
             'beneficiaries' => 0,
             'year' => $projectYear,
             'svg_x' => $distinctDistricts[$key]['svg_x'],
@@ -257,6 +260,7 @@ foreach ($projectsAll as $proj) {
     }
     if (!in_array($proj['title'], $projectsByProvince[$provKey]['districts'][$area['key']]['projects'], true)) {
         $projectsByProvince[$provKey]['districts'][$area['key']]['projects'][] = $proj['title'];
+        $projectsByProvince[$provKey]['districts'][$area['key']]['project_status'][ $proj['title'] ] = strtolower((string) ($proj['status'] ?? 'active')) ?: 'active';
     }
     $districtYear = (string) $projectsByProvince[$provKey]['districts'][$area['key']]['year'];
     if ($projectYear !== '' && ($districtYear === '' || (int) $projectYear < (int) $districtYear)) {
@@ -350,6 +354,7 @@ foreach ($provOrder as $pIdx => $pKey) {
             'year' => $d['year'],
             'project_count' => count($d['projects']),
             'projects' => $d['projects'],
+            'project_status' => $d['project_status'] ?? [],
         ];
     }, array_values($pd['districts']));
     // Biggest coverage areas first, so the card reads like the table.
@@ -908,6 +913,31 @@ include dirname(__DIR__) . '/includes/header.php';
 
 
 <!-- ======================== PROVINCE SECTIONS (dynamic from projects) ======================== -->
+<?php
+// Key Districts status, derived from each project's own status in the
+// database: a district reads Active while any project is live, Upcoming when
+// work is planned but not started, and Complete once every project there is
+// finished. Every status shown on these cards comes from this data.
+$statusPill = static function ( string $status ): string {
+    $status = strtolower( trim( $status ) );
+    if ( $status === 'active' ) {
+        $label = 'Active';  $box = 'bg-emerald-50 text-emerald-700';  $dot = 'bg-emerald-500';
+    } elseif ( $status === 'upcoming' ) {
+        $label = 'Upcoming'; $box = 'bg-amber-50 text-amber-700';      $dot = 'bg-amber-500';
+    } else {
+        $label = 'Complete'; $box = 'bg-slate-100 text-slate-600';     $dot = 'bg-slate-400';
+    }
+    return '<span class="inline-flex shrink-0 items-center gap-1 rounded-full ' . $box . ' px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">'
+        . '<span class="h-1.5 w-1.5 rounded-full ' . $dot . '"></span>' . $label . '</span>';
+};
+$districtStatus = static function ( array $district ): string {
+    $statuses = array_values( $district['project_status'] ?? [] );
+    if ( $statuses === [] || in_array( 'active', $statuses, true ) ) {
+        return 'active';
+    }
+    return in_array( 'upcoming', $statuses, true ) ? 'upcoming' : 'completed';
+};
+?>
 <?php foreach ($provinceSections as $prov): ?>
 <section id="<?= sanitize($prov['id'] ?? '') ?>" class="py-12 <?= ($prov['bg'] ?? '') === 'white' ? 'bg-white' : 'bg-slate-50' ?> scroll-mt-24">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -961,7 +991,7 @@ include dirname(__DIR__) . '/includes/header.php';
         <p class="text-[11px] text-slate-500 leading-relaxed mb-2"><?= sanitize(implode(', ', $district['district_names'])) ?></p>
         <?php endif; ?>
         <div class="space-y-2 text-xs text-slate-500">
-          <div class="flex justify-between"><span><?= $district['project_count'] ?> <?= $district['project_count'] == 1 ? 'Project' : 'Projects' ?></span><span class="font-semibold text-slate-700">Active</span></div>
+          <div class="flex items-center justify-between gap-2"><span><?= $district['project_count'] ?> <?= $district['project_count'] == 1 ? 'Project' : 'Projects' ?></span><?= $statusPill( $districtStatus( $district ) ) ?></div>
           <div class="flex justify-between"><span>Beneficiaries</span><span class="font-semibold text-slate-700"><?= sanitize($district['beneficiaries'] ?? '') ?></span></div>
           <div class="flex justify-between"><span>Since</span><span class="font-semibold text-slate-700"><?= sanitize($district['year'] ?? '') ?></span></div>
         </div>
@@ -969,7 +999,10 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="mt-3 pt-3 border-t border-slate-100">
           <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Projects</div>
           <?php foreach (array_slice($district['projects'], 0, 2) as $projTitle): ?>
-          <div class="text-xs text-slate-600 leading-snug mb-1 truncate" title="<?= sanitize($projTitle) ?>"><?= sanitize($projTitle) ?></div>
+          <div class="mb-1.5 flex items-center gap-2">
+            <span class="min-w-0 flex-1 truncate text-xs leading-snug text-slate-600" title="<?= sanitize($projTitle) ?>"><?= sanitize($projTitle) ?></span>
+            <?= $statusPill( (string) ( $district['project_status'][ $projTitle ] ?? 'active' ) ) ?>
+          </div>
           <?php endforeach; ?>
           <?php if (count($district['projects']) > 2): ?>
           <div class="text-[10px] text-brandRed font-semibold">+<?= count($district['projects']) - 2 ?> more</div>
