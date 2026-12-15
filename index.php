@@ -361,12 +361,12 @@ if (strpos($heroImage, 'assets/') !== 0 && strpos($heroImage, 'http') !== 0 && s
 <!-- CHAIRMAN'S MESSAGE -->
 <?php $chairman = $homepageMap['chairman_message'] ?? null; $chairmanData = $chairman ? json_decode($chairman['content'], true) : []; ?>
 <?php
-// This section is laid out around one portrait, shown in full (object-contain), so
-// the file ships with the code instead of reading the admin upload. The URL carries
-// its own mtime: the CDN otherwise keeps serving the previous photo for a week.
-$chairmanImagePath = 'assets/images/chairman-office.jpg';
-$chairmanImgV      = @filemtime( __DIR__ . '/' . $chairmanImagePath );
-$chairmanFocus     = splitImageFocus( $chairmanImagePath );
+// The portrait is owned by the dashboard (Pages > Chairman's Message) and is
+// shared with the Leadership page, so an upload updates both at once. The URL
+// carries a version tied to the file: the CDN otherwise keeps serving the
+// previous photo for about a week after an upload.
+$chairmanPortrait = wrcChairmanPortrait();
+$chairmanFocus     = $chairmanPortrait[ 'focus' ];
 ?>
 <section class="bg-slate-50 py-6 lg:py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -385,7 +385,7 @@ $chairmanFocus     = splitImageFocus( $chairmanImagePath );
                  with no cropping. The letterbox reads as a deliberate frame rather than
                  empty space, and the caption gradient sits over the matte, not the face. -->
             <div class="relative overflow-hidden min-h-[280px] bg-slate-900">
-                <img src="<?= sanitize(getImageUrl($chairmanImagePath, 'assets/images/chairman.svg')) ?>?v=<?= $chairmanImgV ? (string) $chairmanImgV : '1' ?>"
+                <img src="<?= sanitize($chairmanPortrait['url']) ?>"
                     alt="Chairman of WRC" class="absolute inset-0 w-full h-full object-contain"
                     style="object-position: <?= (int) $chairmanFocus['x'] ?>% <?= (int) $chairmanFocus['y'] ?>%" />
                 <div class="absolute inset-x-0 bottom-0 px-4 pt-10 pb-4 sm:px-5 sm:pb-5 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent text-white">

@@ -138,17 +138,16 @@ $message2 = $chairmanData[ 'paragraph2' ] ?? '';
 
       <div class="pt-6 flex items-center gap-5">
         <?php
-        // Same portrait the homepage Chairman's Message section shows: the
-        // file ships with the code instead of reading the admin upload, so
-        // both sections always match. The mtime query string cache-busts
-        // the CDN the same way index.php does.
-        $chairPhoto = 'assets/images/chairman-office.jpg';
-        $chairImgV  = @filemtime( dirname( __DIR__ ) . '/' . $chairPhoto );
+        // Same portrait the homepage Chairman's Message section shows: both
+        // read it from wrcChairmanPortrait(), so a dashboard upload updates
+        // the two pages together and the URL version busts the CDN cache.
+        $chairPortrait = wrcChairmanPortrait();
+        $chairPhoto = $chairPortrait[ 'path' ];
         $chairName = $chairmanData[ 'person_name' ] ?? '';
         $chairTitle = $chairmanData[ 'person_title' ] ?? '';
         ?>
         <?php if ( !empty( $chairPhoto ) ): ?>
-          <img src="<?= sanitize( getImageUrl( $chairPhoto, 'assets/images/chairman.svg' ) ) ?>?v=<?= $chairImgV ? (string) $chairImgV : '1' ?>" alt="<?= sanitize($chairName ?: 'Chairman') ?>" class="w-16 h-16 rounded-full object-cover border-2 border-brandRed shadow-xl" style="object-position: 100% 25%">
+          <img src="<?= sanitize( $chairPortrait['url'] ) ?>" alt="<?= sanitize($chairName ?: 'Chairman') ?>" class="w-16 h-16 rounded-full object-cover border-2 border-brandRed shadow-xl" style="object-position: <?= (int) $chairPortrait['focus']['x'] ?>% <?= (int) $chairPortrait['focus']['y'] ?>%">
         <?php else: ?>
           <div class="w-16 h-16 rounded-full bg-brandRed/20 border-2 border-brandRed flex items-center justify-center shrink-0 shadow-xl">
             <i class="fa-solid fa-user-tie text-2xl text-white"></i>

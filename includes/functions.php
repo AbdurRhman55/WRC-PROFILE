@@ -2799,6 +2799,64 @@ function getImageUrl( string $path, string $fallback = 'assets/images/hero.jpg' 
 }
 
 /**
+ * The chairman portrait shared by the homepage and the Leadership page.
+ *
+ * The dashboard (Pages > Chairman's Message) owns this photo, so uploading a
+ * new one must change both pages with no code edit. Both therefore read it
+ * from here instead of hardcoding a file. The returned URL carries a version
+ * taken from the file itself: the CDN otherwise keeps serving the previous
+ * portrait for about a week after an upload.
+ *
+ * @return array{path: string, url: string, focus: array{x: int, y: int}}
+ */
+function wrcChairmanPortrait(): array {
+    $fallback = 'assets/images/chairman-office.jpg';
+
+    // image_path is what the editor writes today; hero_image holds older saves.
+    $stored = '';
+    $row = getRow( 'chairman_message' );
+    if ( is_array( $row ) ) {
+        $stored = trim( (string) ( $row[ 'image_path' ] ?? '' ) );
+        if ( $stored === '' ) {
+            $stored = trim( (string) ( $row[ 'hero_image' ] ?? '' ) );
+        }
+    }
+
+    // A path that no longer resolves would render a broken image, so fall back
+    // to the file that ships with the code (it is committed to the repository).
+    if ( $stored === '' || !imageExists( $stored ) ) {
+        $stored = $fallback;
+    }
+
+    $focus = splitImageFocus( $stored );
+    if ( $stored === $fallback && strpos( $stored, '#' ) === false ) {
+        // The shipped fallback has no focus suffix and its subject sits in the
+        // top-right of the frame; that tuned crop applies to this file only.
+        $focus = [ 'x' => 100, 'y' => 25 ];
+    }
+
+    // Version the URL by the file's mtime, so replacing an upload under the
+    // same filename still busts every cache.
+    $version  = '1';
+    $relative = ltrim( str_replace( '\\', '/', $focus[ 'path' ] ), '/' );
+    if ( preg_match( '~^(?:https?:)?//|^(?:data|blob):~i', $relative ) !== 1 ) {
+        if ( strpos( $relative, 'assets/' ) !== 0 && strpos( $relative, 'uploads/' ) !== 0 ) {
+            $relative = 'assets/images/' . ltrim( $relative, '/' );
+        }
+        $mtime = @filemtime( dirname( __DIR__ ) . '/' . $relative );
+        if ( $mtime ) {
+            $version = (string) $mtime;
+        }
+    }
+
+    return [
+        'path'  => $stored,
+        'url'   => getImageUrl( $stored, $fallback ) . '?v=' . $version,
+        'focus' => $focus,
+    ];
+}
+
+/**
  * Year a gallery photo was taken, or null when it cannot be determined.
  *
  * Resolution order: the date embedded in the filename, then the EXIF capture
