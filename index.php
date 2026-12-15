@@ -381,12 +381,14 @@ $chairmanFocus     = $chairmanPortrait[ 'focus' ];
         </div>
         <div
             class="grid gap-4 lg:grid-cols-[0.95fr_0.9fr] items-stretch bg-white border border-slate-200 rounded-[2rem] shadow-xl overflow-hidden">
-            <!-- Dark matte + object-contain: the 3:2 portrait is shown in full, centred,
-                 with no cropping. The letterbox reads as a deliberate frame rather than
-                 empty space, and the caption gradient sits over the matte, not the face. -->
+            <!-- object-cover: the portrait fills the panel edge to edge, so no
+                 letterbox shows around it. The dashboard focus point decides
+                 which part stays in frame; the dark background only appears if
+                 the file is missing, and the caption gradient sits over the
+                 photo, never over the face. -->
             <div class="relative overflow-hidden min-h-[280px] bg-slate-900">
                 <img src="<?= sanitize($chairmanPortrait['url']) ?>"
-                    alt="Chairman of WRC" class="absolute inset-0 w-full h-full object-contain"
+                    alt="Chairman of WRC" class="absolute inset-0 w-full h-full object-cover"
                     style="object-position: <?= (int) $chairmanFocus['x'] ?>% <?= (int) $chairmanFocus['y'] ?>%" />
                 <div class="absolute inset-x-0 bottom-0 px-4 pt-10 pb-4 sm:px-5 sm:pb-5 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent text-white">
                     <p class="text-[11px] uppercase tracking-[0.3em] text-white/80 mb-1">Message from the Chairman</p>
