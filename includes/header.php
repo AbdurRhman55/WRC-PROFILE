@@ -124,6 +124,7 @@ elseif ( $currentFile === 'index.php' && $currentDir === '' ) $navActive = 'home
 <meta name = 'viewport' content = 'width=device-width, initial-scale=1.0'>
 <title><?= $pageTitle ?></title>
 <meta name = 'description' content = "<?= $metaDescription ?>">
+<meta name = 'google-site-verification' content = 'PJ8lEHKy-H9pjD6Ve8jxe5ibJ-muG4vLhBM6GshQ6yY'>
 
 <!-- Tailwind CSS CDN -->
 <script src = 'https://cdn.tailwindcss.com'></script>
