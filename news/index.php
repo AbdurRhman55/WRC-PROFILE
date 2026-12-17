@@ -151,7 +151,9 @@ if (strpos($heroImage, 'assets/') !== 0 && strpos($heroImage, 'http') !== 0 && s
         $catColor = $categoryColors[$cat] ?? 'bg-slate-500';
         $catLabel = $categoryLabels[$cat] ?? ucfirst(str_replace('_', ' ', $cat));
         $newsImage = !empty($item['featured_image']) ? $item['featured_image'] : 'assets/images/hero/hero-slider-1.jpg';
-        if (strpos($newsImage, 'assets/') !== 0 && strpos($newsImage, 'http') !== 0) {
+        // uploads/ = dashboard upload (news form). Without this check the path
+        // was mangled to assets/images/uploads/... and 404'd on the card.
+        if (strpos($newsImage, 'assets/') !== 0 && strpos($newsImage, 'http') !== 0 && strpos($newsImage, 'uploads/') !== 0) {
             $newsImage = 'assets/images/' . $newsImage;
         }
         $itemUrl = $cat === 'blog'
