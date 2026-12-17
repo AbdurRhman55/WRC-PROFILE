@@ -177,7 +177,29 @@ if (strpos($heroImage, 'assets/') !== 0 && strpos($heroImage, 'http') !== 0 && s
           </div>
           <h3 class="text-lg font-bold text-ink-900 leading-snug mb-2 group-hover:text-brandRed transition-colors line-clamp-2"><?= sanitize($item['title'] ?? '') ?></h3>
           <p class="text-sm text-slate-500 leading-relaxed mb-4 line-clamp-3"><?= sanitize($item['excerpt'] ?? '') ?></p>
-          <a href="<?= htmlspecialchars($itemUrl, ENT_QUOTES, 'UTF-8') ?>" class="text-brandRed text-sm font-semibold hover:underline flex items-center gap-1">Read More <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+          <?php
+            // Optional attachment uploaded with the article (admin/news-edit.php).
+            // When present it is offered as a download chip beside Read More,
+            // labelled and iconised by extension so a PDF reads as a PDF.
+            $attPath  = trim((string) ($item['attachment'] ?? ''));
+            $attClean = ltrim(str_replace('\\', '/', $attPath), '/');
+            $attExt   = $attClean !== '' ? strtolower(pathinfo((string) parse_url($attClean, PHP_URL_PATH), PATHINFO_EXTENSION)) : '';
+            $attLabel = $attExt !== '' ? strtoupper($attExt) : 'Attachment';
+            $attIcon  = 'fa-file-lines';
+            if ($attExt === 'pdf')                      $attIcon = 'fa-file-pdf';
+            elseif (in_array($attExt, ['doc', 'docx'], true))    $attIcon = 'fa-file-word';
+            elseif (in_array($attExt, ['xls', 'xlsx', 'csv'], true)) $attIcon = 'fa-file-excel';
+            elseif (in_array($attExt, ['ppt', 'pptx'], true))    $attIcon = 'fa-file-powerpoint';
+            elseif ($attExt === 'zip')                  $attIcon = 'fa-file-zipper';
+          ?>
+          <div class="flex items-center justify-between gap-3">
+            <a href="<?= htmlspecialchars($itemUrl, ENT_QUOTES, 'UTF-8') ?>" class="text-brandRed text-sm font-semibold hover:underline flex items-center gap-1">Read More <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+            <?php if ($attClean !== ''): ?>
+            <a href="<?= $base ?><?= sanitize($attClean) ?>" download class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-brandRed/10 text-brandRed hover:bg-brandRed hover:text-white px-3 py-1.5 rounded-full transition-colors">
+              <i class="fa-solid <?= $attIcon ?> text-[10px]"></i> Download <?= sanitize($attLabel) ?>
+            </a>
+            <?php endif; ?>
+          </div>
         </div>
       </article>
       <?php endforeach; ?>

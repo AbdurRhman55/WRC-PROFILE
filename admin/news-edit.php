@@ -28,6 +28,7 @@ if (isPost()) {
     $author = getPost('author');
     $published_date = getPost('published_date') ?: null;
     $hero_image = getPost('hero_image');
+    $attachment = getPost('attachment');
     $excerpt = getPost('excerpt');
     $content = getPost('content');
     $is_published = isset($_POST['is_published']) ? 1 : 0;
@@ -42,12 +43,12 @@ if (isPost()) {
     if (empty($errors)) {
         global $pdo;
         if ($isEdit) {
-            $stmt = $pdo->prepare("UPDATE news_articles SET slug=?, title=?, category=?, author=?, published_at=?, featured_image=?, excerpt=?, content=?, is_published=?, sort_order=? WHERE id=?");
-            $stmt->execute([$slug, $title, $category, $author, $published_date, $hero_image, $excerpt, $content, $is_published, $sort_order, $article['id']]);
+            $stmt = $pdo->prepare("UPDATE news_articles SET slug=?, title=?, category=?, author=?, published_at=?, featured_image=?, attachment=?, excerpt=?, content=?, is_published=?, sort_order=? WHERE id=?");
+            $stmt->execute([$slug, $title, $category, $author, $published_date, $hero_image, $attachment, $excerpt, $content, $is_published, $sort_order, $article['id']]);
             setFlash('success', 'Article updated successfully.');
         } else {
-            $stmt = $pdo->prepare("INSERT INTO news_articles (slug, title, category, author, published_at, featured_image, excerpt, content, is_published, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$slug, $title, $category, $author, $published_date, $hero_image, $excerpt, $content, $is_published, $sort_order]);
+            $stmt = $pdo->prepare("INSERT INTO news_articles (slug, title, category, author, published_at, featured_image, attachment, excerpt, content, is_published, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$slug, $title, $category, $author, $published_date, $hero_image, $attachment, $excerpt, $content, $is_published, $sort_order]);
             setFlash('success', $category === 'blog' ? 'Blog post created. Manage it from the Blog screen.' : 'Article created successfully.');
         }
 
@@ -125,6 +126,10 @@ include __DIR__ . '/includes/header.php';
       </div>
       <div class="md:col-span-2">
         <?php uploadWidget('hero_image', 'Featured Image', $article['featured_image'] ?? '', 'image', 'news_hero_img'); ?>
+      </div>
+      <div class="md:col-span-2">
+        <?php uploadWidget('attachment', 'Attachment (optional PDF / document)', $article['attachment'] ?? '', 'file', 'news_attachment'); ?>
+        <p class="text-xs text-slate-400 mt-1">Optional. PDF, Word, Excel or ZIP up to 50MB — readers get a download button for it on the article's news page.</p>
       </div>
       <div class="md:col-span-2">
         <label class="block text-sm font-medium text-slate-700 mb-1">Excerpt</label>

@@ -51,14 +51,19 @@ $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
 // uploads/ is git-ignored and is not part of the deploy source list, so it is
 // never overwritten, never pruned and survives every push — the same way
 // includes/config.php does.
+// Size caps sit well under every layer on the upload path: the origin accepts
+// 2048M (upload_max_filesize/post_max_size) and Cloudflare's Free plan rejects
+// bodies over 100MB, so these are the effective limits. Phone photos routinely
+// exceed 5MB, which is why the image cap is 10MB; reports and scanned PDFs can
+// run long, so documents get 50MB — still safely under Cloudflare's ceiling.
 if ($type === 'image') {
     $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
-    $maxSize = 5 * 1024 * 1024; // 5MB
+    $maxSize = 10 * 1024 * 1024; // 10MB
     $uploadDir = __DIR__ . '/../uploads/images';
     $webPath = 'uploads/images';
 } else {
     $allowed = ['pdf', 'zip', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv'];
-    $maxSize = 20 * 1024 * 1024; // 20MB
+    $maxSize = 50 * 1024 * 1024; // 50MB
     $uploadDir = __DIR__ . '/../uploads/files';
     $webPath = 'uploads/files';
 }

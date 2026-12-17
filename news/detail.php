@@ -145,6 +145,18 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <span class = 'flex items-center gap-1.5'><i class = 'fa-solid fa-user-pen text-brandRed/60'></i> <?= sanitize( $article[ 'author' ] ) ?></span>
 <?php endif; ?>
 <span class = 'flex items-center gap-1.5'><i class = 'fa-solid fa-clock text-brandRed/60'></i> <?= $readingTime ?> min read</span>
+<?php if ( !empty( $article[ 'attachment' ] ) ): ?>
+<?php
+// Optional attachment uploaded with the article: offered as a download
+// button right in the hero meta so readers see it before scrolling.
+$attClean = ltrim( str_replace( '\\', '/', (string) $article[ 'attachment' ] ), '/' );
+$attExt   = strtolower( pathinfo( (string) parse_url( $attClean, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+$attLabel = $attExt !== '' ? strtoupper( $attExt ) : 'File';
+?>
+<a href = "<?= $base ?><?= sanitize( $attClean ) ?>" download class = 'inline-flex items-center gap-2 bg-brandRed hover:bg-brandRed-hover text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-full transition-colors shadow-sm'>
+<i class = 'fa-solid fa-download text-[10px]'></i> Download <?= sanitize( $attLabel ) ?>
+</a>
+<?php endif; ?>
 </div>
 </div>
 </section>
