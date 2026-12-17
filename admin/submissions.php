@@ -265,6 +265,11 @@ include __DIR__ . '/includes/header.php';
           <td class="px-5 py-3 text-slate-500 text-xs"><?= date('M d, Y g:i A', strtotime($sub['submitted_at'])) ?></td>
           <td class="px-5 py-3 text-right" onclick="event.stopPropagation()">
             <div class="flex items-center justify-end gap-1">
+              <button type="button" onclick="event.stopPropagation(); openContact(<?= (int) $sub['id'] ?>)"
+                 class="inline-flex items-center gap-1.5 bg-brandRed text-white hover:bg-brandRed-hover transition-colors px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow-sm"
+                 title="View contact details">
+                <i class="fa-solid fa-eye text-xs"></i> View
+              </button>
               <?php if (!empty($sub['attachment'])): ?>
               <a href="view-cv.php?id=<?= (int) $sub['id'] ?>" target="_blank" rel="noopener"
                  class="inline-flex items-center gap-1.5 bg-brandRed/10 text-brandRed hover:bg-brandRed hover:text-white transition-colors px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
@@ -330,63 +335,6 @@ include __DIR__ . '/includes/header.php';
             </div>
           </td>
         </tr>
-        <!-- Detail row (hidden by default) -->
-        <tr class="detail-row hidden" id="detail-<?= $sub['id'] ?>">
-          <td colspan="8" class="px-5 py-5 bg-slate-50 border-b border-slate-200">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Phone</span>
-                <p class="text-slate-700 mt-1"><?= !empty($sub['phone']) ? htmlspecialchars($sub['phone']) : '<span class="text-slate-300">—</span>' ?></p>
-              </div>
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Organization</span>
-                <p class="text-slate-700 mt-1"><?= !empty($sub['organization'] ?? '') ? htmlspecialchars($sub['organization']) : '<span class="text-slate-300">—</span>' ?></p>
-              </div>
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Inquiry Type</span>
-                <p class="text-slate-700 mt-1"><?= htmlspecialchars(trim((string) ($sub['inquiry_label'] ?? '')) ?: ucfirst((string) $sub['inquiry_type'])) ?></p>
-              </div>
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Submitted At</span>
-                <p class="text-slate-700 mt-1"><?= date('F d, Y \a\t g:i:s A', strtotime($sub['submitted_at'])) ?></p>
-              </div>
-              <?php $ratingValue = (int) ($sub['rating'] ?? 0); ?>
-              <?php if ($ratingValue > 0): ?>
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rating</span>
-                <p class="mt-1 text-sm"><span class="text-yellow-500 tracking-wide"><?= str_repeat('&#9733;', $ratingValue) . str_repeat('&#9734;', 5 - $ratingValue) ?></span> <span class="text-slate-500 font-semibold"><?= $ratingValue ?>/5</span></p>
-              </div>
-              <?php endif; ?>
-              <?php if (!empty($sub['is_anonymous'])): ?>
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Reporting</span>
-                <p class="mt-1"><span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200"><i class="fa-solid fa-user-secret"></i> Submitted Anonymously</span></p>
-              </div>
-              <?php endif; ?>
-              <?php if (!empty($sub['volunteer_interest'])): ?>
-              <div>
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Application</span>
-                <p class="mt-1"><span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"><i class="fa-solid fa-hands-holding-circle"></i> Volunteer Application</span></p>
-              </div>
-              <?php endif; ?>
-            </div>
-            <?php if (!empty($sub['attachment'])): ?>
-            <div class="mt-4">
-              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Attachment</span>
-              <p class="mt-1.5">
-                <a href="view-cv.php?id=<?= (int) $sub['id'] ?>" target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-semibold text-brandRed hover:bg-brandRed hover:text-white transition-colors">
-                  <i class="fa-solid fa-file-pdf text-xs"></i> Open <?= $sub['inquiry_type'] === 'career' ? 'CV' : 'Attachment' ?> (<?= htmlspecialchars(basename($sub['attachment'])) ?>)
-                </a>
-              </p>
-            </div>
-            <?php endif; ?>
-            <div class="mt-4">
-              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Message</span>
-              <div class="mt-1.5 p-4 bg-white rounded-xl border border-slate-200 text-slate-700 text-sm leading-relaxed whitespace-pre-wrap"><?= nl2br(htmlspecialchars($sub['message'])) ?></div>
-            </div>
-          </td>
-        </tr>
         <?php endforeach; ?>
         <?php endif; ?>
       </tbody>
@@ -394,15 +342,144 @@ include __DIR__ . '/includes/header.php';
   </div>
 </div>
 
+<?php if (!empty($submissions)): ?>
+<!-- Per-row detail panels, cloned into the view modal on demand so the
+     server renders the markup once and the browser only moves it. -->
+<div class="hidden" id="contact-detail-store">
+  <?php foreach ($submissions as $sub): ?>
+  <?php
+    $fullName = (string) $sub['full_name'];
+    $letters  = preg_replace('/[^A-Za-z]/', '', $fullName);
+    $initials = strtoupper(mb_substr($letters !== '' ? $letters : 'C', 0, 2));
+    $typeLabel = trim((string) ($sub['inquiry_label'] ?? '')) ?: ucfirst((string) $sub['inquiry_type']);
+    $replyBody = 'Dear ' . $fullName . ",\n\nThank you for contacting WRC regarding: " . (string) $sub['subject'] . "\n\nKind regards,\nWelfare & Relief Committee (WRC)";
+    $replyHref = 'mailto:' . (string) $sub['email']
+               . '?subject=' . rawurlencode('Re: ' . (string) $sub['subject'])
+               . '&body=' . rawurlencode($replyBody);
+  ?>
+  <div id="cd-<?= (int) $sub['id'] ?>">
+    <!-- Contact header: identity + key badges -->
+    <div class="flex items-start gap-4 flex-wrap">
+      <div class="w-14 h-14 rounded-full bg-brandRed/10 border border-brandRed/20 text-brandRed font-bold text-xl flex items-center justify-center shrink-0"><?= htmlspecialchars($initials) ?></div>
+      <div class="min-w-0 flex-1">
+        <h4 class="text-lg font-bold text-slate-900 leading-tight break-words"><?= htmlspecialchars($fullName) ?></h4>
+        <a href="mailto:<?= htmlspecialchars((string) $sub['email']) ?>" class="text-sm text-brandRed hover:underline break-all"><?= htmlspecialchars((string) $sub['email']) ?></a>
+        <?php if (!empty($sub['phone'])): ?>
+        <p class="text-sm text-slate-500 mt-1"><i class="fa-solid fa-phone text-[10px] mr-1.5 text-slate-400"></i><?= htmlspecialchars($sub['phone']) ?></p>
+        <?php endif; ?>
+      </div>
+      <div class="flex flex-col items-start sm:items-end gap-1.5">
+        <span class="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full <?= $typeColors[$sub['inquiry_type']] ?? 'bg-slate-50 text-slate-600 border border-slate-200' ?>"><?= htmlspecialchars($typeLabel) ?></span>
+        <span class="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full <?= $statusColors[$sub['status']] ?? 'bg-slate-50 text-slate-600 border border-slate-200' ?>"><?= htmlspecialchars($sub['status']) ?></span>
+      </div>
+    </div>
+
+    <!-- Key facts -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-px bg-slate-100 rounded-xl overflow-hidden text-sm mt-5">
+      <div class="bg-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Organization</span>
+        <span class="text-slate-700 font-medium"><?= !empty($sub['organization'] ?? '') ? htmlspecialchars($sub['organization']) : '<span class="text-slate-300">—</span>' ?></span>
+      </div>
+      <div class="bg-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Inquiry Type</span>
+        <span class="text-slate-700 font-medium"><?= htmlspecialchars($typeLabel) ?></span>
+      </div>
+      <div class="bg-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Submitted</span>
+        <span class="text-slate-700 font-medium"><?= date('M d, Y g:i A', strtotime($sub['submitted_at'])) ?></span>
+      </div>
+      <?php if ((int) ($sub['rating'] ?? 0) > 0): ?>
+      <div class="bg-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rating</span>
+        <span class="text-sm"><span class="text-yellow-500 tracking-wide"><?= str_repeat('&#9733;', (int) $sub['rating']) . str_repeat('&#9734;', 5 - (int) $sub['rating']) ?></span> <span class="text-slate-500 font-semibold"><?= (int) $sub['rating'] ?>/5</span></span>
+      </div>
+      <?php endif; ?>
+      <?php if (!empty($sub['is_anonymous'])): ?>
+      <div class="bg-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Reporting</span>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200"><i class="fa-solid fa-user-secret"></i> Anonymous</span>
+      </div>
+      <?php endif; ?>
+      <?php if (!empty($sub['volunteer_interest'])): ?>
+      <div class="bg-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Application</span>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"><i class="fa-solid fa-hands-holding-circle"></i> Volunteer</span>
+      </div>
+      <?php endif; ?>
+    </div>
+
+    <!-- Message -->
+    <div class="mt-5">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Message</span>
+      <div class="mt-1.5 p-4 bg-slate-50 rounded-xl border border-slate-200 text-slate-700 text-sm leading-relaxed whitespace-pre-wrap"><?= nl2br(htmlspecialchars((string) $sub['message'])) ?></div>
+    </div>
+
+    <?php if (!empty($sub['attachment'])): ?>
+    <div class="mt-5">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Attachment</span>
+      <p class="mt-1.5">
+        <a href="view-cv.php?id=<?= (int) $sub['id'] ?>" target="_blank" rel="noopener"
+           class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-semibold text-brandRed hover:bg-brandRed hover:text-white transition-colors">
+          <i class="fa-solid fa-file-pdf text-xs"></i> Open <?= $sub['inquiry_type'] === 'career' ? 'CV' : 'Attachment' ?> (<?= htmlspecialchars(basename((string) $sub['attachment'])) ?>)
+        </a>
+      </p>
+    </div>
+    <?php endif; ?>
+
+    <!-- Actions -->
+    <div class="flex items-center justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
+      <button type="button" onclick="closeContact()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Close</button>
+      <a href="<?= htmlspecialchars($replyHref, ENT_QUOTES, 'UTF-8') ?>" class="inline-flex items-center gap-2 bg-brandRed text-white hover:bg-brandRed-hover transition-colors px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">
+        <i class="fa-solid fa-reply text-xs"></i> Reply by Email
+      </a>
+    </div>
+  </div>
+  <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
+<!-- Contact view modal -->
+<div id="contact-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeContact()"></div>
+  <div class="relative bg-white w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl shadow-2xl">
+    <div class="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+      <h3 class="font-bold text-slate-900 text-sm uppercase tracking-wider"><i class="fa-solid fa-envelope-open-text text-brandRed mr-2"></i>Contact Details</h3>
+      <button type="button" onclick="closeContact()" class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors" title="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div id="contact-modal-body" class="p-6"></div>
+  </div>
+</div>
+
 <script>
+// Professional contact view modal: the row's detail panel is cloned into a
+// single shared dialog, so rows open with one click and the table stays tidy.
+function openContact(id) {
+  var src = document.getElementById('cd-' + id);
+  var modal = document.getElementById('contact-modal');
+  var body = document.getElementById('contact-modal-body');
+  if (!src || !modal || !body) return;
+  var clone = src.cloneNode(true);
+  clone.removeAttribute('id');
+  body.innerHTML = '';
+  body.appendChild(clone);
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeContact() {
+  var modal = document.getElementById('contact-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
 document.querySelectorAll('.submission-row').forEach(function(row) {
   row.addEventListener('click', function() {
-    var id = this.dataset.id;
-    var detail = document.getElementById('detail-' + id);
-    if (detail) {
-      detail.classList.toggle('hidden');
-    }
+    openContact(parseInt(this.dataset.id, 10));
   });
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeContact();
 });
 
 // Form selector dropdown
