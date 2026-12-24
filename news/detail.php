@@ -120,6 +120,30 @@ if ( $summaryLead === '' ) {
 $pageTitle = sanitize( $article[ 'title' ] ) . ' | WRC News';
 $metaDescription = sanitize( $article[ 'excerpt' ] ?? mb_substr( strip_tags( $article[ 'content' ] ?? '' ), 0, 160 ) );
 
+// Open Graph + Twitter Card tags, so sharing this article on Facebook /
+// X / WhatsApp shows the story's own image and title instead of the site logo.
+// getImageUrl() hands back a root-relative path (siteUrl() -> siteBaseUrl()).
+// Facebook, X and WhatsApp all refuse a relative og:image, so anchor it to the
+// same origin the canonical share URL already uses.
+$ogImage = getImageUrl( $newsImage, 'assets/images/hero.jpg' );
+if ( strpos( $ogImage, '//' ) !== 0 && strpos( $ogImage, 'http' ) !== 0 ) {
+    $ogOrigin = parse_url( $shareUrl, PHP_URL_SCHEME ) . '://' . parse_url( $shareUrl, PHP_URL_HOST );
+    $ogImage = $ogOrigin . '/' . ltrim( $ogImage, '/' );
+}
+$ogDescription = $metaDescription !== '' ? $metaDescription : sanitize( mb_substr( $summaryLead, 0, 200 ) );
+
+$extraHead = '<meta property="og:type" content="article">' . "\n"
+    . '<meta property="og:site_name" content="Welfare & Relief Committee">' . "\n"
+    . '<meta property="og:title" content="' . sanitize( $article[ 'title' ] ) . '">' . "\n"
+    . '<meta property="og:description" content="' . $ogDescription . '">' . "\n"
+    . '<meta property="og:url" content="' . htmlspecialchars( $shareUrl, ENT_QUOTES, 'UTF-8' ) . '">' . "\n"
+    . '<meta property="og:image" content="' . htmlspecialchars( $ogImage, ENT_QUOTES, 'UTF-8' ) . '">' . "\n"
+    . '<meta property="og:image:alt" content="' . sanitize( $article[ 'title' ] ) . '">' . "\n"
+    . '<meta name="twitter:card" content="summary_large_image">' . "\n"
+    . '<meta name="twitter:title" content="' . sanitize( $article[ 'title' ] ) . '">' . "\n"
+    . '<meta name="twitter:description" content="' . $ogDescription . '">' . "\n"
+    . '<meta name="twitter:image" content="' . htmlspecialchars( $ogImage, ENT_QUOTES, 'UTF-8' ) . '">';
+
 include dirname( __DIR__ ) . '/includes/header.php';
 ?>
 
