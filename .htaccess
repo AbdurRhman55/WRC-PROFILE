@@ -35,9 +35,67 @@ ErrorDocument 404 /404.php
     RewriteRule ^(?:database|scratch)(?:/|$) - [R=404,L]
 
     # -------------------------------------------------------------------------
-    # 3. Legacy .html pages -> the live pages (permanent 301)
-    #    Covers every static page that existed before the PHP migration so old
-    #    Google results are consolidated instead of returning 404s.
+    # 3. Legacy WordPress URLs -> current live pages (permanent 301)
+    #    The old WordPress site used /portfolio/, /portfolio-category/,
+    #    /service/, /team-category/, /home/, /about-us-2/ etc. These URLs are
+    #    still in Google's index, so send each family to its closest live page
+    #    instead of returning 404.
+    # -------------------------------------------------------------------------
+    RewriteRule ^home/?$ / [R=301,L,QSA]
+    RewriteRule ^about-us(?:-2)?/?$ /about/ [R=301,L,QSA]
+    RewriteRule ^who-we-are/?$ /about/who-we-are.php [R=301,L,QSA]
+    RewriteRule ^contact-us(?:-2)?/?$ /contact/ [R=301,L,QSA]
+    RewriteRule ^wrc-all-files/?$ /about/annual-reports.php [R=301,L,QSA]
+    RewriteRule ^donate(?:-now)?/?$ /get-involved/contribute-with-us.php [R=301,L,QSA]
+    RewriteRule ^volunteer(?:-with-us)?/?$ /get-involved/ [R=301,L,QSA]
+    RewriteRule ^careers?/?$ /get-involved/ [R=301,L,QSA]
+    RewriteRule ^(?:our-)?programs?/?$ /our-work/ [R=301,L,QSA]
+    RewriteRule ^news-events/?$ /news/ [R=301,L,QSA]
+    RewriteRule ^photo-gallery/?$ /news/gallery.php [R=301,L,QSA]
+    RewriteRule ^privacy-policy/?$ /privacy.php [R=301,L,QSA]
+    RewriteRule ^terms-(?:and-conditions|of-use|of-service)/?$ /terms.php [R=301,L,QSA]
+
+    # Old WordPress team / leadership pages.
+    RewriteRule ^team/?$ /about/team.php [R=301,L,QSA]
+    RewriteRule ^team/[^/]+/?$ /about/team.php [R=301,L,QSA]
+    RewriteRule ^team-category/(?:chairman|board|leadership|executive)/?$ /about/leadership.php [R=301,L,QSA]
+    RewriteRule ^team-category/[^/]+/?$ /about/team.php [R=301,L,QSA]
+
+    # Old WordPress "service" pages -> matching programme pages.
+    RewriteRule ^services?/?$ /our-work/ [R=301,L,QSA]
+    RewriteRule ^service/(?:health|health-?care)/?$ /our-work/program.php?slug=health [R=301,L,QSA]
+    RewriteRule ^service/education/?$ /our-work/program.php?slug=education [R=301,L,QSA]
+    RewriteRule ^service/(?:wash|water|sanitation)/?$ /our-work/program.php?slug=wash [R=301,L,QSA]
+    RewriteRule ^service/(?:food|food-?security|hunger-relief)/?$ /our-work/program.php?slug=food-security [R=301,L,QSA]
+    RewriteRule ^service/nutrition/?$ /our-work/program.php?slug=nutrition [R=301,L,QSA]
+    RewriteRule ^service/(?:livelihood|skill-?development|skills)/?$ /our-work/program.php?slug=livelihood [R=301,L,QSA]
+    RewriteRule ^service/(?:emergency|emergency-?response|disaster-relief)/?$ /our-work/program.php?slug=emergency-response [R=301,L,QSA]
+    RewriteRule ^service/disaster-risk-reduction/?$ /our-work/program.php?slug=disaster-risk-reduction [R=301,L,QSA]
+    RewriteRule ^service/climate-resilience/?$ /our-work/program.php?slug=climate-resilience [R=301,L,QSA]
+    RewriteRule ^service/[^/]+/?$ /our-work/ [R=301,L,QSA]
+
+    # Old WordPress portfolio (project/news) posts and categories.
+    RewriteRule ^portfolio/?$ /projects/ [R=301,L,QSA]
+    RewriteRule ^portfolio/the-provision-of-quality-health-care-services-at-cat-d-hospital-totakan-malakand/?$ /projects/project-name.php?slug=health-department-cat-d-hospital-malakand-2013-2024 [R=301,L,QSA]
+    RewriteRule ^portfolio/wrc-core-staff-meeting[^/]*/?$ /news/ [R=301,L,QSA]
+    RewriteRule ^portfolio/[^/]+/?$ /projects/ [R=301,L,QSA]
+
+    RewriteRule ^portfolio-category/?$ /projects/ [R=301,L,QSA]
+    RewriteRule ^portfolio-category/(?:health|health-?care)/?$ /our-work/program.php?slug=health [R=301,L,QSA]
+    RewriteRule ^portfolio-category/education/?$ /our-work/program.php?slug=education [R=301,L,QSA]
+    RewriteRule ^portfolio-category/(?:wash|water|sanitation)/?$ /our-work/program.php?slug=wash [R=301,L,QSA]
+    RewriteRule ^portfolio-category/(?:food|food-?security|relief)/?$ /our-work/program.php?slug=food-security [R=301,L,QSA]
+    RewriteRule ^portfolio-category/nutrition/?$ /our-work/program.php?slug=nutrition [R=301,L,QSA]
+    RewriteRule ^portfolio-category/(?:skill-?development|skills|livelihood)/?$ /our-work/program.php?slug=livelihood [R=301,L,QSA]
+    RewriteRule ^portfolio-category/(?:emergency|emergency-?response)/?$ /our-work/program.php?slug=emergency-response [R=301,L,QSA]
+    RewriteRule ^portfolio-category/disaster-risk-reduction/?$ /our-work/program.php?slug=disaster-risk-reduction [R=301,L,QSA]
+    RewriteRule ^portfolio-category/climate-resilience/?$ /our-work/program.php?slug=climate-resilience [R=301,L,QSA]
+    RewriteRule ^portfolio-category/[^/]+/?$ /projects/ [R=301,L,QSA]
+
+    # -------------------------------------------------------------------------
+    # 3b. Legacy .html pages -> the live pages (permanent 301)
+    #     Covers every static page that existed before the PHP migration so old
+    #     Google results are consolidated instead of returning 404s.
     # -------------------------------------------------------------------------
     RewriteRule ^about\.html$ /about/ [R=301,L,QSA]
     RewriteRule ^contact\.html$ /contact/ [R=301,L,QSA]
