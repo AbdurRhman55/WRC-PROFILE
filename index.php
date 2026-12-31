@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/functions.php';
 
 $base = siteBaseUrl();
 $pageTitle = 'Welfare & Relief Committee (WRC) - Official NGO Portal';
-$metaDescription = 'Welfare & Relief Committee (WRC) is a non-profit humanitarian organization delivering health, WASH, food and relief distribution, and skill development programmes across Pakistan.';
+$metaDescription = 'Welfare & Relief Committee (WRC) delivers health, clean water, food relief, education and skills programmes for vulnerable communities across Pakistan.';
 
 // Fetch dynamic data
 $heroSlides = getRows('hero_sliders', ['page' => 'homepage', 'is_active' => 1], 'sort_order ASC');
