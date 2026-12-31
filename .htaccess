@@ -35,11 +35,32 @@ ErrorDocument 404 /404.php
     RewriteRule ^(?:database|scratch)(?:/|$) - [R=404,L]
 
     # -------------------------------------------------------------------------
-    # 3. Legacy .html stubs -> the live pages (permanent 301)
+    # 3. Legacy .html pages -> the live pages (permanent 301)
+    #    Covers every static page that existed before the PHP migration so old
+    #    Google results are consolidated instead of returning 404s.
     # -------------------------------------------------------------------------
+    RewriteRule ^about\.html$ /about/ [R=301,L,QSA]
+    RewriteRule ^contact\.html$ /contact/ [R=301,L,QSA]
+    RewriteRule ^get-involved\.html$ /get-involved/ [R=301,L,QSA]
+    RewriteRule ^impact\.html$ /impact/ [R=301,L,QSA]
+    RewriteRule ^news\.html$ /news/ [R=301,L,QSA]
+    RewriteRule ^our-work\.html$ /our-work/ [R=301,L,QSA]
+    RewriteRule ^projects\.html$ /projects/ [R=301,L,QSA]
+    RewriteRule ^where-we-work\.html$ /where-we-work/ [R=301,L,QSA]
+    RewriteRule ^donate\.html$ /get-involved/contribute-with-us.php [R=301,L,QSA]
+    RewriteRule ^contribute-with-us\.html$ /get-involved/contribute-with-us.php [R=301,L,QSA]
+    RewriteRule ^causes\.html$ /projects/causes.php [R=301,L,QSA]
+    RewriteRule ^resources(?:\.html|/(?:index\.php)?)?$ /about/annual-reports.php [R=301,L,QSA]
+    RewriteRule ^procurement\.html$ /about/policies-compliance.php [R=301,L,QSA]
+
     RewriteRule ^privacy\.html$ /privacy.php [R=301,L,QSA]
     RewriteRule ^terms\.html$ /terms.php [R=301,L,QSA]
-    RewriteRule ^about/(annual-reports|organizational-structure|policies-compliance|vision-mission-values)\.html$ /about/$1.php [R=301,L,QSA]
+
+    RewriteRule ^about/(annual-reports|history|leadership|organizational-structure|policies-compliance|team|vision-mission-values|who-we-are)\.html$ /about/$1.php [R=301,L,QSA]
+    RewriteRule ^our-work/(climate-resilience|disaster-risk-reduction|education|emergency-response|food-security|health|livelihood|nutrition|wash)\.html$ /our-work/program.php?slug=$1 [R=301,L,QSA]
+    RewriteRule ^projects/causes\.html$ /projects/causes.php [R=301,L,QSA]
+    RewriteRule ^projects/project-name\.html$ /projects/ [R=301,L,QSA]
+    RewriteRule ^get-involved/contribute-with-us\.html$ /get-involved/contribute-with-us.php [R=301,L,QSA]
     RewriteRule ^index\.html$ / [R=301,L,QSA]
     RewriteRule ^(.+/)index\.html$ /$1 [R=301,L,QSA]
 
