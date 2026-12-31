@@ -111,7 +111,17 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <a href = 'https://www.facebook.com/wrc.org.pk' target = '_blank' rel = 'noopener noreferrer' class = 'social-rail-btn' aria-label = 'WRC on Facebook'>
 <i class = 'fa-brands fa-facebook-f'></i><span class = 'social-rail-tip' aria-hidden = 'true'>Facebook</span>
 </a>
-<a href = 'https://www.linkedin.com/company/wrc-pakistan' target = '_blank' rel = 'noopener noreferrer' class = 'social-rail-btn' aria-label = 'WRC on LinkedIn'>
+<?php
+$footerLinkedinUrl = function_exists( 'getSetting' )
+    ? trim( getSetting( 'linkedin_url', 'https://www.linkedin.com/company/145285731/' ) )
+    : 'https://www.linkedin.com/company/145285731/';
+if ( $footerLinkedinUrl === '' ) {
+    $footerLinkedinUrl = 'https://www.linkedin.com/company/145285731/';
+}
+// Keep public visitors on the public LinkedIn company page, never the admin dashboard.
+$footerLinkedinUrl = (string) preg_replace( '~/admin(?:/.*)?$~i', '/', $footerLinkedinUrl );
+?>
+<a href = "<?= htmlspecialchars( $footerLinkedinUrl, ENT_QUOTES, 'UTF-8' ) ?>" target = '_blank' rel = 'noopener noreferrer' class = 'social-rail-btn' aria-label = 'WRC on LinkedIn'>
 <i class = 'fa-brands fa-linkedin-in'></i><span class = 'social-rail-tip' aria-hidden = 'true'>LinkedIn</span>
 </a>
 <a href = 'https://www.instagram.com/wrc.pakistan' target = '_blank' rel = 'noopener noreferrer' class = 'social-rail-btn' aria-label = 'WRC on Instagram'>

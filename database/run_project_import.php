@@ -1037,6 +1037,10 @@ try {
     // so dashboard edits or deletions survive every future deployment.
     require_once __DIR__ . '/seed_new_year_2027.php';
 
+    // Official WRC LinkedIn page URLs in site_settings (editable from Admin ->
+    // Site Settings). Marker-guarded so dashboard edits always win.
+    require_once __DIR__ . '/seed_social_links.php';
+
     // Donation ledger and payment channels: creates the `donations` table the
     // public form writes to, adds the payment-channel columns to bank_accounts,
     // and seeds the mobile wallet, Payoneer and TapTap Send channels once.

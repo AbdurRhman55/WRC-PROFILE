@@ -262,7 +262,7 @@ $attLabel = $attExt !== '' ? strtoupper( $attExt ) : 'File';
 <i class = 'fa-brands fa-x-twitter text-sm'></i>
 </a>
 
-<a href = "https://www.linkedin.com/shareArticle?mini=true&url=<?= $shareUrlEnc ?>&title=<?= $shareTitleEnc ?>" target = '_blank' rel = 'noopener noreferrer' class = 'w-10 h-10 rounded-full bg-slate-100 hover:bg-[#0A66C2] hover:text-white text-slate-500 flex items-center justify-center transition-all' aria-label = 'Share on LinkedIn' title = 'Share on LinkedIn'>
+<a href = "https://www.linkedin.com/sharing/share-offsite/?url=<?= $shareUrlEnc ?>" target = '_blank' rel = 'noopener noreferrer' class = 'w-10 h-10 rounded-full bg-slate-100 hover:bg-[#0A66C2] hover:text-white text-slate-500 flex items-center justify-center transition-all' aria-label = 'Share on LinkedIn' title = 'Share on LinkedIn'>
 <i class = 'fa-brands fa-linkedin-in text-sm'></i>
 </a>
 

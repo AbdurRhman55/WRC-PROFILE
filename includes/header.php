@@ -141,9 +141,18 @@ $seoIs404        = isset( $seoIs404 ) && $seoIs404;
 // for the current URL, then any page-specific blocks (Article, Breadcrumb...).
 $seoGraph = [];
 if ( $seoOrigin !== '' && !$seoIs404 ) {
+    $seoLinkedinUrl = function_exists( 'getSetting' )
+        ? trim( getSetting( 'linkedin_url', 'https://www.linkedin.com/company/145285731/' ) )
+        : 'https://www.linkedin.com/company/145285731/';
+    if ( $seoLinkedinUrl === '' ) {
+        $seoLinkedinUrl = 'https://www.linkedin.com/company/145285731/';
+    }
+    // Never publish a private LinkedIn admin dashboard URL in public structured data.
+    $seoLinkedinUrl = (string) preg_replace( '~/admin(?:/.*)?$~i', '/', $seoLinkedinUrl );
+
     $seoSameAs = [
         'https://www.facebook.com/wrc.org.pk',
-        'https://www.linkedin.com/company/wrc-pakistan',
+        $seoLinkedinUrl,
         'https://www.instagram.com/wrc.pakistan',
         'https://x.com/WRC_Pakistan',
         'https://www.youtube.com/@WRC-Pakistan',
