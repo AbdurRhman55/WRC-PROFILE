@@ -231,7 +231,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 lg:py-12">
     <div class="max-w-3xl mx-auto text-center">
       <nav class="text-xs text-white/50 mb-6 flex items-center gap-2 justify-center">
-        <a href="<?= $base ?>index.php" class="hover:text-white transition">Home</a>
+        <a href="<?= $base ?>" class="hover:text-white transition">Home</a>
         <i class="fa-solid fa-chevron-right text-[8px]"></i>
         <span class="text-white/80">Contact Us</span>
       </nav>

@@ -33,7 +33,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <div class = 'max-w-7xl mx-auto'>
 <!-- Breadcrumb -->
 <nav class = 'flex items-center gap-2 text-sm text-white/60 mb-8' aria-label = 'Breadcrumb'>
-<a href = "<?= $base ?>index.php" class = 'hover:text-white transition-colors'>Home</a>
+<a href = "<?= $base ?>" class = 'hover:text-white transition-colors'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[10px]'></i>
 <span class = 'text-white font-medium'>About Us</span>
 </nav>
@@ -139,10 +139,10 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <?= ( !empty( $cta[ 'section_title' ] ) ) ? sanitize( $cta[ 'section_title' ] ) : 'Together, we can turn community needs into meaningful action.' ?>
 </h2>
 <div class = 'flex flex-col sm:flex-row justify-center gap-4'>
-<a href = "<?= $base ?><?= $cta['button1_link'] ?? 'projects/index.php' ?>" class = 'px-8 py-4 rounded-xl bg-white text-brandRed font-bold text-sm shadow-lg hover:bg-sand-50 transition-colors uppercase tracking-wider'>
+<a href = "<?= $base ?><?= $cta['button1_link'] ?? 'projects/' ?>" class = 'px-8 py-4 rounded-xl bg-white text-brandRed font-bold text-sm shadow-lg hover:bg-sand-50 transition-colors uppercase tracking-wider'>
 <?= sanitize( $cta[ 'button1_text' ] ?? 'Explore Our Projects' ) ?>
 </a>
-<a href = "<?= $base ?><?= $cta['button2_link'] ?? 'contact/index.php' ?>" class = 'px-8 py-4 rounded-xl bg-transparent border-2 border-white text-white font-bold text-sm hover:bg-white/10 transition-colors uppercase tracking-wider'>
+<a href = "<?= $base ?><?= $cta['button2_link'] ?? 'contact/' ?>" class = 'px-8 py-4 rounded-xl bg-transparent border-2 border-white text-white font-bold text-sm hover:bg-white/10 transition-colors uppercase tracking-wider'>
 <?= sanitize( $cta[ 'button2_text' ] ?? 'Contact Us' ) ?>
 </a>
 </div>

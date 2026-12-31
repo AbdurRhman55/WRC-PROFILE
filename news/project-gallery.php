@@ -13,8 +13,7 @@ $slug  = trim( (string) ( $_GET['slug'] ?? '' ) );
 $project = $slug !== '' ? getProjectBySlug( $slug ) : null;
 
 if ( !$project ) {
-    header( 'Location: ' . $base . 'news/gallery.php' );
-    exit;
+    wrcNotFound();
 }
 
 $partners = wrcProjectPartners( (string) $project['slug'] );
@@ -52,8 +51,29 @@ $beneficiaries = (int) ( $project['beneficiaries_count'] ?? 0 );
 $category      = wrcProgrammeSector( trim( (string) ( $project['category'] ?? '' ) ) );
 $detailUrl     = $base . 'projects/project-name.php?slug=' . rawurlencode( (string) $project['slug'] );
 
-$pageTitle       = $project['title'] . ' — Photo Gallery | WRC';
-$metaDescription = mb_substr( strip_tags( $summary ), 0, 155 );
+$pageTitle       = trim( (string) $project['title'] ) . ' - Photo Gallery | WRC';
+if ( trim( $summary ) === '' ) {
+    $summary = $project['title'] . ' - field photographs from a WRC project in Pakistan.';
+}
+$metaDescription = mb_substr( preg_replace( '/\s+/', ' ', strip_tags( $summary ) ), 0, 160 );
+$canonicalUrl    = wrcPageUrl( 'news/project-gallery.php', [ 'slug' => (string) $project['slug'] ] );
+$ogImagePath     = wrcMediaUrl( (string) $heroImage );
+$schemaType      = 'CollectionPage';
+$schemaBlocks    = [[
+    '@type' => 'ImageGallery',
+    'name' => trim( (string) $project['title'] ) . ' - Photo Gallery',
+    'description' => $metaDescription,
+    'image' => [ wrcAbsoluteUrl( wrcMediaUrl( (string) $heroImage ) ) ],
+    'isPartOf' => [ '@id' => $canonicalUrl . '#webpage' ],
+], [
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        [ '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => wrcPageUrl() ],
+        [ '@type' => 'ListItem', 'position' => 2, 'name' => 'News & Media', 'item' => wrcPageUrl( 'news/' ) ],
+        [ '@type' => 'ListItem', 'position' => 3, 'name' => 'Photo Galleries', 'item' => wrcPageUrl( 'news/gallery.php' ) ],
+        [ '@type' => 'ListItem', 'position' => 4, 'name' => trim( (string) $project['title'] ), 'item' => $canonicalUrl ],
+    ],
+]];
 
 include dirname( __DIR__ ) . '/includes/header.php';
 ?>
@@ -67,9 +87,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pt-10 sm:pb-12 min-h-[500px] flex flex-col justify-end">
       <nav class="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50 mb-auto" aria-label="Breadcrumb">
-        <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+        <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>
-        <a href="<?= $base ?>news/index.php" class="hover:text-white transition-colors">News &amp; Media</a>
+        <a href="<?= $base ?>news/" class="hover:text-white transition-colors">News &amp; Media</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>
         <a href="<?= $base ?>news/gallery.php" class="hover:text-white transition-colors">Photo Galleries</a>
         <?php if ( $partners && !empty( $partners[0]['slug'] ) ): ?>

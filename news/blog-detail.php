@@ -13,14 +13,12 @@ $base = siteBaseUrl();
 $slug = trim( (string) ( $_GET[ 'slug' ] ?? '' ) );
 
 if ( $slug === '' ) {
-    header( 'Location: ' . $base . 'news/blog.php' );
-    exit;
+    wrcNotFound();
 }
 
 $post = getBlogPostBySlug( $slug );
 if ( !$post ) {
-    header( 'Location: ' . $base . 'news/blog.php' );
-    exit;
+    wrcNotFound();
 }
 
 global $pdo;
@@ -123,50 +121,55 @@ $nextPost = $nextStmt->fetch( PDO::FETCH_ASSOC );
 
 $relatedPosts = getRelatedBlogPosts( (int) $post[ 'id' ], 3 );
 
-$scheme   = ( !empty( $_SERVER[ 'HTTPS' ] ) && $_SERVER[ 'HTTPS' ] !== 'off' ? 'https' : 'http' );
-$host     = $_SERVER[ 'HTTP_HOST' ] ?? 'wrc.org.pk';
-$shareUrl = $scheme . '://' . $host . ( $_SERVER[ 'REQUEST_URI' ] ?? ( '/news/blog-detail.php?slug=' . rawurlencode( $slug ) ) );
-$shareUrlEnc   = urlencode( $shareUrl );
+$canonicalUrl = wrcPageUrl( 'news/blog-detail.php', [ 'slug' => (string) $post[ 'slug' ] ] );
+$shareUrl     = $canonicalUrl;
+$shareUrlEnc  = urlencode( $shareUrl );
 $shareTitleEnc = urlencode( (string) $post[ 'title' ] );
 
-$pageTitle       = sanitize( $post[ 'title' ] ) . ' | WRC Blog';
-$metaDescription = sanitize( getBlogExcerpt( $post, 160 ) );
+$postImageAbs = wrcAbsoluteUrl( $postImage );
+$pageTitle       = trim( (string) $post[ 'title' ] ) . ' | WRC Blog';
+$metaDescription = mb_substr( preg_replace( '/\s+/', ' ', getBlogExcerpt( $post, 160 ) ), 0, 160 );
+$ogImagePath     = $postImageAbs;
+$ogType          = 'article';
+
+$publishedTs  = strtotime( $publishedOn ) ?: time();
+$modifiedTs   = strtotime( (string) ( $post[ 'updated_at' ] ?? $publishedOn ) ) ?: $publishedTs;
+$articlePublishedTime = date( 'c', $publishedTs );
+$articleModifiedTime  = date( 'c', $modifiedTs );
 
 $schema = [
-    '@context'         => 'https://schema.org',
     '@type'            => 'BlogPosting',
-    'headline'         => (string) $post[ 'title' ],
+    'headline'         => trim( (string) $post[ 'title' ] ),
     'description'      => getBlogExcerpt( $post, 200 ),
-    'image'            => [ $postImage ],
-    'datePublished'    => date( 'c', strtotime( $publishedOn ) ),
-    'dateModified'     => date( 'c', strtotime( (string) ( $post[ 'updated_at' ] ?? $publishedOn ) ) ),
+    'image'            => [ $postImageAbs ],
+    'datePublished'    => $articlePublishedTime,
+    'dateModified'     => $articleModifiedTime,
+    'url'              => $canonicalUrl,
     'author'           => [
         '@type' => 'Organization',
         'name'  => $authorName,
     ],
     'publisher'        => [
-        '@type' => 'Organization',
-        'name'  => 'Welfare & Relief Committee',
-        'logo'  => [
-            '@type' => 'ImageObject',
-            'url'   => siteUrl( 'assets/images/logo.png' ),
-        ],
+        '@id' => siteOrigin() . '/#organization',
     ],
     'mainEntityOfPage' => [
         '@type' => 'WebPage',
-        '@id'   => $shareUrl,
+        '@id'   => $canonicalUrl . '#webpage',
     ],
 ];
 
-$extraHead = '<meta property="og:type" content="article">' . "\n"
-    . '<meta property="og:title" content="' . sanitize( $post[ 'title' ] ) . '">' . "\n"
-    . '<meta property="og:description" content="' . sanitize( getBlogExcerpt( $post, 200 ) ) . '">' . "\n"
-    . '<meta property="og:url" content="' . htmlspecialchars( $shareUrl, ENT_QUOTES, 'UTF-8' ) . '">' . "\n"
-    . '<meta property="og:image" content="' . htmlspecialchars( $postImage, ENT_QUOTES, 'UTF-8' ) . '">' . "\n"
-    . '<meta name="twitter:card" content="summary_large_image">' . "\n"
-    . '<script type="application/ld+json">'
-    . json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT )
-    . '</script>';
+$schemaBlocks = [
+    $schema,
+    [
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            [ '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => wrcPageUrl() ],
+            [ '@type' => 'ListItem', 'position' => 2, 'name' => 'News & Media', 'item' => wrcPageUrl( 'news/' ) ],
+            [ '@type' => 'ListItem', 'position' => 3, 'name' => 'Blog', 'item' => wrcPageUrl( 'news/blog.php' ) ],
+            [ '@type' => 'ListItem', 'position' => 4, 'name' => trim( (string) $post[ 'title' ] ), 'item' => $canonicalUrl ],
+        ],
+    ],
+];
 
 include dirname( __DIR__ ) . '/includes/header.php';
 ?>
@@ -183,9 +186,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 
     <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 pt-12 sm:pb-12">
         <nav class="mb-8 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45" aria-label="Breadcrumb">
-            <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+            <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[7px] text-white/30"></i>
-            <a href="<?= $base ?>news/index.php" class="hover:text-white transition-colors">News &amp; Media</a>
+            <a href="<?= $base ?>news/" class="hover:text-white transition-colors">News &amp; Media</a>
             <i class="fa-solid fa-chevron-right text-[7px] text-white/30"></i>
             <a href="<?= $base ?>news/blog.php" class="hover:text-white transition-colors">Blog</a>
             <i class="fa-solid fa-chevron-right text-[7px] text-white/30"></i>
@@ -282,7 +285,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
                     <div class="min-w-0">
                         <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Written by</p>
                         <h2 class="mt-1 text-lg font-display font-bold text-ink-900"><?= sanitize( $authorName ) ?></h2>
-                        <p class="mt-1 text-sm leading-relaxed text-slate-500">This story comes from WRC&rsquo;s programme, monitoring and emergency teams. For interviews, corrections or partnership enquiries, please <a href="<?= $base ?>contact/index.php" class="font-semibold text-brandRed hover:underline">contact the communications team</a>.</p>
+                        <p class="mt-1 text-sm leading-relaxed text-slate-500">This story comes from WRC&rsquo;s programme, monitoring and emergency teams. For interviews, corrections or partnership enquiries, please <a href="<?= $base ?>contact/" class="font-semibold text-brandRed hover:underline">contact the communications team</a>.</p>
                     </div>
                 </div>
 

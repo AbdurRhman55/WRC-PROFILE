@@ -149,9 +149,9 @@ class = 'h-full w-full object-cover opacity-25'>
 </div>
 <div class = 'mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-12'>
 <nav class = 'mb-8 flex flex-wrap items-center gap-2 text-sm text-white/60' aria-label = 'Breadcrumb'>
-<a href = "<?= $base ?>index.php" class = 'transition-colors hover:text-white'>Home</a>
+<a href = "<?= $base ?>" class = 'transition-colors hover:text-white'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[9px]'></i>
-<a href = "<?= $base ?>about/index.php" class = 'transition-colors hover:text-white'>About Us</a>
+<a href = "<?= $base ?>about/" class = 'transition-colors hover:text-white'>About Us</a>
 <i class = 'fa-solid fa-chevron-right text-[9px]'></i>
 <span class = 'font-medium text-white'>Annual Reports</span>
 </nav>
@@ -170,7 +170,7 @@ class = 'inline-flex items-center gap-2 rounded-full border border-white/20 bg-w
 class = 'inline-flex items-center justify-center gap-2 rounded-xl bg-brandRed px-7 py-3.5 text-sm font-bold uppercase tracking-wider text-white shadow-lg shadow-brandRed/25 transition-all hover:-translate-y-0.5 hover:bg-brandRed-hover'>
 <i class = 'fa-solid fa-file-lines'></i> Browse Reports
 </a>
-<a href = "<?= $base ?>contact/index.php"
+<a href = "<?= $base ?>contact/"
 class = 'inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-7 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition-all hover:-translate-y-0.5 hover:bg-white/15'>
 <i class = 'fa-solid fa-envelope'></i> Request a Report
 </a>
@@ -313,7 +313,7 @@ class = 'inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3.5 py-2.5 te
 Our next edition is currently in preparation. Please check back soon, or contact us if you need a report from an
 earlier year.
 </p>
-<a href = "<?= $base ?>contact/index.php"
+<a href = "<?= $base ?>contact/"
 class = 'mt-6 inline-flex items-center gap-2 rounded-lg bg-brandRed px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brandRed-hover'>
 <i class = 'fa-solid fa-envelope'></i> Contact Us
 </a>
@@ -333,7 +333,7 @@ Our team is happy to help with previous editions, financial statements, or any c
 </p>
 </div>
 <div class = 'flex shrink-0 flex-wrap gap-3'>
-<a href = "<?= $base ?>contact/index.php"
+<a href = "<?= $base ?>contact/"
 class = 'inline-flex items-center gap-2 rounded-xl bg-brandRed px-6 py-3 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-brandRed-hover'>
 <i class = 'fa-solid fa-envelope'></i> Contact Us
 </a>

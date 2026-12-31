@@ -15,7 +15,7 @@ include __DIR__ . '/includes/header.php';
   <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 to-slate-900/70"></div>
   <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
     <nav class="text-xs text-slate-400 mb-4 flex items-center gap-2 justify-center">
-      <a href="<?= $base ?>index.php" class="hover:text-white transition">Home</a>
+      <a href="<?= $base ?>" class="hover:text-white transition">Home</a>
       <i class="fa-solid fa-chevron-right text-[8px]"></i>
       <span class="text-white">Terms of Use</span>
     </nav>

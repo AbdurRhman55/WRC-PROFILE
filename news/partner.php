@@ -13,16 +13,14 @@ $slug  = trim( (string) ( $_GET['slug'] ?? '' ) );
 $partner = $slug !== '' ? wrcPartnerBySlug( $slug ) : null;
 
 if ( !$partner ) {
-    header( 'Location: ' . $base . 'news/gallery.php' );
-    exit;
+    wrcNotFound();
 }
 
 $projects = wrcPartnerProjects( (int) $partner['id'] );
 if ( empty( $projects ) ) {
     // A partner with no linked project has no gallery to show. Hidden gallery
     // cards must not leave an empty page reachable by a direct URL.
-    header( 'Location: ' . $base . 'news/gallery.php' );
-    exit;
+    wrcNotFound();
 }
 $cover    = wrcPartnerCoverPath( $partner, $projects );
 $info     = wrcPartnerTypeInfo( (string) ( $partner['partner_type'] ?? 'collaborator' ) );
@@ -70,8 +68,20 @@ $typeStyles = [
 ];
 $typeChip = $typeStyles[ (string) $partner['partner_type'] ] ?? $typeStyles['collaborator'];
 
-$pageTitle       = $partner['name'] . ' — Project Galleries | WRC';
-$metaDescription = mb_substr( strip_tags( $description ), 0, 155 );
+$pageTitle       = trim( (string) $partner['name'] ) . ' - Project Galleries | WRC';
+$metaDescription = mb_substr( preg_replace( '/\s+/', ' ', strip_tags( $description ) ), 0, 160 );
+$canonicalUrl    = wrcPageUrl( 'news/partner.php', [ 'slug' => (string) $partner['slug'] ] );
+$ogImagePath     = $cover !== '' ? wrcMediaUrl( $cover ) : 'assets/images/hero.jpg';
+$schemaType      = 'CollectionPage';
+$schemaBlocks    = [[
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        [ '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => wrcPageUrl() ],
+        [ '@type' => 'ListItem', 'position' => 2, 'name' => 'News & Media', 'item' => wrcPageUrl( 'news/' ) ],
+        [ '@type' => 'ListItem', 'position' => 3, 'name' => 'Photo Galleries', 'item' => wrcPageUrl( 'news/gallery.php' ) ],
+        [ '@type' => 'ListItem', 'position' => 4, 'name' => trim( (string) $partner['name'] ), 'item' => $canonicalUrl ],
+    ],
+]];
 
 include dirname( __DIR__ ) . '/includes/header.php';
 ?>
@@ -85,9 +95,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-10">
       <nav class="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 mb-8" aria-label="Breadcrumb">
-        <a href="<?= $base ?>index.php" class="hover:text-brandRed transition-colors">Home</a>
+        <a href="<?= $base ?>" class="hover:text-brandRed transition-colors">Home</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>
-        <a href="<?= $base ?>news/index.php" class="hover:text-brandRed transition-colors">News &amp; Media</a>
+        <a href="<?= $base ?>news/" class="hover:text-brandRed transition-colors">News &amp; Media</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>
         <a href="<?= $base ?>news/gallery.php" class="hover:text-brandRed transition-colors">Photo Galleries</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>

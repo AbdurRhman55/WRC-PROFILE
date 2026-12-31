@@ -144,7 +144,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <div class = 'flex items-center gap-2 shrink-0'>
 <a href = '#projects' class = 'px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-brandRed hover:text-white transition-all font-medium text-slate-700'>Projects</a>
 <a href = '#featured' class = 'px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-brandRed hover:text-white transition-all font-medium text-slate-700'>Featured</a>
-<a href = "<?= $base ?>projects/index.php" class = 'px-3.5 py-1.5 rounded-full bg-brandRed text-white hover:bg-brandRed-hover transition-all font-medium'>View All Projects &rarr;
+<a href = "<?= $base ?>projects/" class = 'px-3.5 py-1.5 rounded-full bg-brandRed text-white hover:bg-brandRed-hover transition-all font-medium'>View All Projects &rarr;
 </a>
 </div>
 </div>
@@ -193,7 +193,7 @@ View Details <i class = 'fa-solid fa-arrow-right text-[10px]'></i>
 ?>
 </div>
 
-<div class = 'text-center mt-6'><a href = "<?= $base ?>projects/index.php"
+<div class = 'text-center mt-6'><a href = "<?= $base ?>projects/"
 
 class = 'inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all'>View
 All Projects <i class = 'fa-solid fa-arrow-right text-xs'></i></a></div>
@@ -433,7 +433,7 @@ echo $descriptions[$sectorName] ?? '';
 </div>
 
 <div class = 'mt-5 pt-4 border-t border-slate-100'>
-<a href = '<?= $base ?>projects/index.php?sector=<?= strtolower($mapping['key']) ?>' class = 'inline-flex items-center gap-1.5 text-sm font-medium text-<?= str_replace('500', '600', $colors['primary']) ?> hover:text-<?= str_replace('500', '700', $colors['primary']) ?> transition-colors'>
+<a href = '<?= $base ?>projects/?sector=<?= strtolower($mapping['key']) ?>' class = 'inline-flex items-center gap-1.5 text-sm font-medium text-<?= str_replace('500', '600', $colors['primary']) ?> hover:text-<?= str_replace('500', '700', $colors['primary']) ?> transition-colors'>
 Explore <?= $mapping['label'] ?> Projects
 <i class = 'fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1'></i>
 </a>
@@ -492,7 +492,7 @@ Geographic Reach
 </div>
 
 <div class = 'mt-5 pt-4 border-t border-slate-100'>
-<a href = '<?= $base ?>where-we-work/index.php' class = 'inline-flex items-center gap-1.5 text-sm font-medium text-teal-600 hover:text-teal-700 transition-colors'>
+<a href = '<?= $base ?>where-we-work/' class = 'inline-flex items-center gap-1.5 text-sm font-medium text-teal-600 hover:text-teal-700 transition-colors'>
 Explore Geographic Reach
 <i class = 'fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1'></i>
 </a>
@@ -599,7 +599,7 @@ View Details <i class = 'fa-solid fa-arrow-right text-[10px]'></i>
 <a href = "<?= $base ?><?= $ctaData['button1_link'] ?? 'get-involved/contribute-with-us.php' ?>" class = 'bg-brandRed hover:bg-brandRed-hover text-white font-bold text-xs px-6 py-3.5 rounded-xl shadow-lg transition-all flex items-center gap-2 uppercase tracking-wider'>
 <i class = "<?= $ctaData['button1_icon'] ?? 'fa-solid fa-handshake' ?>"></i> <?= sanitize( $ctaData[ 'button1_text' ] ?? 'Let’s Work Together' ) ?>
 </a>
-<a href = "<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/index.php' ?>" class = 'bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-6 py-3.5 rounded-xl border border-slate-700 transition-all flex items-center gap-2 uppercase tracking-wider'>
+<a href = "<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/' ?>" class = 'bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-6 py-3.5 rounded-xl border border-slate-700 transition-all flex items-center gap-2 uppercase tracking-wider'>
 <i class = "<?= $ctaData['button2_icon'] ?? 'fa-solid fa-envelope' ?>"></i> <?= sanitize( $ctaData[ 'button2_text' ] ?? 'Contact Our Team' ) ?>
 </a>
 </div>

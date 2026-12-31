@@ -75,6 +75,111 @@ function siteUrl( string $path = '' ): string {
     return siteBaseUrl() . ltrim( $path, '/' );
 }
 
+// ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===
+// SEO / CANONICAL URLS
+// ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===
+
+/**
+ * Canonical public origin.
+ *
+ * Production is always https://wrc.org.pk so http://, www. and the Hostinger
+ * preview hostname all collapse onto one host. Local development keeps the
+ * host/scheme the request actually arrived on.
+ */
+function siteOrigin(): string {
+    static $origin = null;
+    if ( $origin !== null ) {
+        return $origin;
+    }
+
+    $host = strtolower( trim( (string) ( $_SERVER[ 'HTTP_HOST' ] ?? '' ) ) );
+    $hostName = (string) preg_replace( '/:\d+$/', '', $host );
+
+    if ( $hostName === 'wrc.org.pk' || $hostName === 'www.wrc.org.pk' ) {
+        return $origin = 'https://wrc.org.pk';
+    }
+
+    $isHttps = ( !empty( $_SERVER[ 'HTTPS' ] ) && strtolower( (string) $_SERVER[ 'HTTPS' ] ) !== 'off' )
+        || strtolower( (string) ( $_SERVER[ 'HTTP_X_FORWARDED_PROTO' ] ?? '' ) ) === 'https';
+    $scheme = $isHttps ? 'https' : 'http';
+
+    return $origin = $scheme . '://' . ( $host !== '' ? $host : 'localhost' );
+}
+
+/**
+ * Build a canonical absolute URL for this installation.
+ *
+ * @param string               $path  App-relative path, e.g. "news/blog.php".
+ * @param array<string,scalar> $query Query parameters for dynamic pages.
+ */
+function wrcPageUrl( string $path = '', array $query = [] ): string {
+    $url = siteOrigin() . siteBaseUrl() . ltrim( $path, '/' );
+
+    if ( $query ) {
+        $query = array_filter( $query, static function ( $value ): bool {
+            return $value !== null && $value !== '';
+        } );
+        if ( $query ) {
+            $url .= '?' . http_build_query( $query );
+        }
+    }
+
+    return $url;
+}
+
+/**
+ * Turn a stored/site-relative image path into an absolute URL for og:image
+ * and JSON-LD. External URLs are left untouched.
+ */
+function wrcAbsoluteUrl( string $path ): string {
+    $path = trim( $path );
+    // Drop an optional admin focal-point suffix ("photo.jpg#35-70").
+    $path = (string) preg_replace( '/#\d{1,3}-\d{1,3}$/', '', $path );
+
+    if ( $path === '' ) {
+        return siteOrigin() . '/assets/images/hero.jpg';
+    }
+    if ( preg_match( '~^(?:https?:)?//~i', $path ) ) {
+        return strpos( $path, '//' ) === 0 ? 'https:' . $path : $path;
+    }
+    if ( preg_match( '~^(?:data|blob):~i', $path ) ) {
+        return $path;
+    }
+
+    return siteOrigin() . '/' . ltrim( $path, '/' );
+}
+
+/**
+ * Canonical URL for the current request when a page has not overridden it.
+ * `/index.php` collapses to the directory URL, query strings are dropped and
+ * the production host is forced through siteOrigin().
+ */
+function wrcCurrentCanonicalUrl(): string {
+    $path = (string) ( parse_url( (string) ( $_SERVER[ 'REQUEST_URI' ] ?? '/' ), PHP_URL_PATH ) ?: '/' );
+    $path = (string) preg_replace( '~/index\.php$~i', '/', $path );
+    if ( $path === '' ) {
+        $path = '/';
+    }
+    if ( $path[ 0 ] !== '/' ) {
+        $path = '/' . $path;
+    }
+
+    return siteOrigin() . $path;
+}
+
+/**
+ * Render the branded 404 page with a real 404 status and noindex header.
+ * Never returns.
+ */
+function wrcNotFound(): void {
+    if ( !headers_sent() ) {
+        http_response_code( 404 );
+        header( 'X-Robots-Tag: noindex, follow', true );
+    }
+    require SITE_ROOT . '/404.php';
+    exit;
+}
+
 /**
 * Get a single setting value from site_settings
 */

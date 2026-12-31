@@ -12,6 +12,7 @@ $logoV = @filemtime( dirname( __DIR__, 2 ) . '/assets/images/logo.png' );
 <meta charset = 'UTF-8'>
 <meta name = 'viewport' content = 'width=device-width, initial-scale=1.0'>
 <title>WRC Admin - <?= $pageTitle ?? 'Dashboard' ?></title>
+<meta name="robots" content="noindex, nofollow, noarchive">
 <script src = 'https://cdn.tailwindcss.com'></script>
 <script>
 tailwind.config = {

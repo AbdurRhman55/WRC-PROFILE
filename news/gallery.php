@@ -63,9 +63,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
     <div class="absolute inset-0 bg-gradient-to-r from-ink-900 via-ink-900/85 to-ink-900/35"></div>
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-10 sm:pb-12">
       <nav class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50 mb-8" aria-label="Breadcrumb">
-        <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+        <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>
-        <a href="<?= $base ?>news/index.php" class="hover:text-white transition-colors">News &amp; Media</a>
+        <a href="<?= $base ?>news/" class="hover:text-white transition-colors">News &amp; Media</a>
         <i class="fa-solid fa-chevron-right text-[7px]"></i>
         <span class="text-white/90">Photo Galleries</span>
       </nav>
@@ -140,7 +140,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
           <span class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-5"><i class="fa-solid fa-images text-xl"></i></span>
           <h2 class="font-display text-2xl font-semibold text-ink-900 mb-2">Galleries are being prepared</h2>
           <p class="text-sm text-slate-500 mb-6">Partner projects and photographs will appear here as soon as they are published from the dashboard.</p>
-          <a href="<?= $base ?>news/index.php" class="inline-flex items-center gap-2 bg-brandRed text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-brandRed-hover transition-colors">News &amp; Media <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+          <a href="<?= $base ?>news/" class="inline-flex items-center gap-2 bg-brandRed text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-brandRed-hover transition-colors">News &amp; Media <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
         </div>
       <?php else: ?>
 
@@ -236,7 +236,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
   <section class="pb-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center">
-        <a href="<?= $base ?>news/index.php" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brandRed transition-colors">
+        <a href="<?= $base ?>news/" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brandRed transition-colors">
           <i class="fa-solid fa-arrow-left text-[10px]"></i> Back to News &amp; Media
         </a>
       </div>

@@ -52,6 +52,20 @@ $pageTitle = $tag !== ''
 
 $metaDescription = sanitize( mb_substr( strip_tags( (string) ( $settings[ 'intro_text' ] ?: $settings[ 'hero_subtitle' ] ) ), 0, 160 ) );
 
+if ( $filtered ) {
+    // Search and topic archives are crawlable but kept out of the index so
+    // they cannot compete with the blog landing page as thin duplicates.
+    $metaRobots = 'noindex, follow';
+    $canonicalUrl = wrcPageUrl( 'news/blog.php' );
+} else {
+    $canonicalUrl = wrcPageUrl( 'news/blog.php', $page > 1 ? [ 'page' => $page ] : [] );
+}
+if ( $page > 1 ) {
+    $pageTitle = 'Blog - Page ' . $page . ' | Welfare & Relief Committee (WRC)';
+}
+$ogImagePath = $heroImage;
+$schemaType = 'CollectionPage';
+
 include dirname( __DIR__ ) . '/includes/header.php';
 ?>
 
@@ -67,9 +81,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-12 sm:pt-10 sm:pb-12">
         <nav class="flex flex-wrap items-center gap-2 text-xs text-white/55 mb-8" aria-label="Breadcrumb">
-            <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+            <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[8px] text-white/35"></i>
-            <a href="<?= $base ?>news/index.php" class="hover:text-white transition-colors">News &amp; Media</a>
+            <a href="<?= $base ?>news/" class="hover:text-white transition-colors">News &amp; Media</a>
             <i class="fa-solid fa-chevron-right text-[8px] text-white/35"></i>
             <span class="text-brandRed font-semibold">Blog</span>
         </nav>
@@ -91,7 +105,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
                 <a href="#stories" class="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-ink-900 hover:bg-brandRed hover:text-white transition-all shadow-lg">
                     Browse stories <i class="fa-solid fa-arrow-down text-[10px]"></i>
                 </a>
-                <a href="<?= $base ?>news/index.php" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white/85 hover:bg-white/15 transition-all">
+                <a href="<?= $base ?>news/" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white/85 hover:bg-white/15 transition-all">
                     News &amp; Media <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                 </a>
             </div>
@@ -325,7 +339,7 @@ $featuredUrl     = getBlogPostUrl( $featured );
                     <a href="<?= htmlspecialchars( $ctaHref, ENT_QUOTES, 'UTF-8' ) ?>" class="inline-flex items-center gap-2 rounded-xl bg-brandRed px-5 py-3 text-sm font-bold text-white shadow-lg shadow-brandRed/20 hover:bg-brandRed-hover transition-colors">
                         <?= sanitize( $settings[ 'cta_text' ] ?: 'Partner with WRC' ) ?> <i class="fa-solid fa-arrow-right text-[10px]"></i>
                     </a>
-                    <a href="<?= $base ?>contact/index.php" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white/85 hover:bg-white/15 transition-colors">
+                    <a href="<?= $base ?>contact/" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white/85 hover:bg-white/15 transition-colors">
                         Contact us
                     </a>
                 </div>

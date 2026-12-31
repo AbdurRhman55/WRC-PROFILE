@@ -810,10 +810,10 @@ include __DIR__ . '/../includes/header.php';
     </h2>
     <p class="text-white/80 text-sm max-w-xl mx-auto mb-8">Explore our projects and discover how your organization can contribute to sustainable development outcomes across Pakistan.</p>
     <div class="flex flex-col sm:flex-row justify-center gap-4">
-      <a href="<?= $base ?>projects/index.php" class="px-8 py-4 rounded-xl bg-white text-brandRed font-bold text-sm shadow-lg hover:bg-sand-50 transition-colors uppercase tracking-wider">
+      <a href="<?= $base ?>projects/" class="px-8 py-4 rounded-xl bg-white text-brandRed font-bold text-sm shadow-lg hover:bg-sand-50 transition-colors uppercase tracking-wider">
         Explore Our Projects
       </a>
-      <a href="<?= $base ?>contact/index.php" class="px-8 py-4 rounded-xl bg-transparent border-2 border-white text-white font-bold text-sm hover:bg-white/10 transition-colors uppercase tracking-wider">
+      <a href="<?= $base ?>contact/" class="px-8 py-4 rounded-xl bg-transparent border-2 border-white text-white font-bold text-sm hover:bg-white/10 transition-colors uppercase tracking-wider">
         Contact Us
       </a>
     </div>

@@ -281,7 +281,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="relative z-10 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 md:py-12 lg:px-8 lg:py-12">
     <div class="max-w-3xl">
       <nav class="mb-6 flex items-center gap-2 text-xs text-white/55 sm:text-sm">
-        <a href="<?= $base ?>index.php" class="transition-colors hover:text-white">Home</a>
+        <a href="<?= $base ?>" class="transition-colors hover:text-white">Home</a>
         <i class="fa-solid fa-chevron-right text-[9px]"></i>
         <span class="text-gold-400">Impact</span>
       </nav>
@@ -623,7 +623,7 @@ include dirname(__DIR__) . '/includes/header.php';
       <a href="<?= $base ?><?= $ctaData['button1_link'] ?? 'get-involved/contribute-with-us.php' ?>" class="bg-white hover:bg-slate-100 text-brandRed font-bold text-sm px-8 py-3.5 rounded-xl shadow-lg transition-all flex items-center gap-2 transform hover:-translate-y-1">
         <i class="fa-solid fa-handshake"></i> <?= sanitize($ctaData['button1_text'] ?? 'Let\'s Work Together') ?>
       </a>
-      <a href="<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/index.php' ?>" class="bg-white/10 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold text-sm px-7 py-3.5 rounded-xl transition-all flex items-center gap-2 transform hover:-translate-y-1">
+      <a href="<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/' ?>" class="bg-white/10 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold text-sm px-7 py-3.5 rounded-xl transition-all flex items-center gap-2 transform hover:-translate-y-1">
         <i class="fa-solid fa-phone"></i> <?= sanitize($ctaData['button2_text'] ?? 'Contact Us') ?>
       </a>
     </div>

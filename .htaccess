@@ -1,0 +1,73 @@
+# =============================================================================
+# WRC Website - Apache / LiteSpeed configuration
+# Canonical host, legacy redirects, sitemap routing, 404 and directory safety.
+# =============================================================================
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
+DirectoryIndex index.php index.html
+
+ErrorDocument 404 /404.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # -------------------------------------------------------------------------
+    # 1. Canonical host: https://wrc.org.pk (no www, always HTTPS)
+    #    Conditions only match the live domain so local Laragon development
+    #    is never redirected to production.
+    # -------------------------------------------------------------------------
+    RewriteCond %{HTTP_HOST} ^(www\.)?wrc\.org\.pk(?::[0-9]+)?$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://wrc.org.pk%{REQUEST_URI} [L,R=301,NE]
+
+    RewriteCond %{HTTP_HOST} ^www\.wrc\.org\.pk(?::[0-9]+)?$ [NC]
+    RewriteRule ^ https://wrc.org.pk%{REQUEST_URI} [L,R=301,NE]
+
+    # -------------------------------------------------------------------------
+    # 2. Utility / dev scripts and source-only includes must never be public
+    # -------------------------------------------------------------------------
+    RewriteRule ^(?:db-check|run-projects-migration)\.php$ - [R=404,L]
+    RewriteRule ^includes/(?:config|functions|header|footer)\.php$ - [R=404,L]
+    RewriteRule ^where-we-work/pakistan-map\.php$ - [R=404,L]
+    RewriteRule ^(?:database|scratch)(?:/|$) - [R=404,L]
+
+    # -------------------------------------------------------------------------
+    # 3. Legacy .html stubs -> the live pages (permanent 301)
+    # -------------------------------------------------------------------------
+    RewriteRule ^privacy\.html$ /privacy.php [R=301,L,QSA]
+    RewriteRule ^terms\.html$ /terms.php [R=301,L,QSA]
+    RewriteRule ^about/(annual-reports|organizational-structure|policies-compliance|vision-mission-values)\.html$ /about/$1.php [R=301,L,QSA]
+    RewriteRule ^index\.html$ / [R=301,L,QSA]
+    RewriteRule ^(.+/)index\.html$ /$1 [R=301,L,QSA]
+
+    # -------------------------------------------------------------------------
+    # 4. One URL per page: /about/index.php -> /about/ (GET only, so forms POST
+    #    to index.php still work), /index.php -> / on the live domain.
+    # -------------------------------------------------------------------------
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{THE_REQUEST} ^[A-Z]+\s/(.+)/index\.php[\s?] [NC]
+    RewriteRule ^(.+)/index\.php$ /$1/ [R=301,L,QSA]
+
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{HTTP_HOST} ^(www\.)?wrc\.org\.pk(?::[0-9]+)?$ [NC]
+    RewriteCond %{THE_REQUEST} ^[A-Z]+\s/index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ / [R=301,L,QSA]
+
+    # -------------------------------------------------------------------------
+    # 5. Dynamic XML sitemap (/sitemap.xml -> sitemap.php). The public sitemap
+    #    URL is /sitemap.xml; a direct /sitemap.php request redirects there.
+    # -------------------------------------------------------------------------
+    RewriteCond %{THE_REQUEST} \s/+sitemap\.php[\s?] [NC]
+    RewriteRule ^sitemap\.php$ /sitemap.xml [R=301,L]
+
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(?:php)$">
+        Header set X-Content-Type-Options "nosniff"
+    </FilesMatch>
+</IfModule>

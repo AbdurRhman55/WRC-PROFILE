@@ -69,9 +69,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
     <div class="max-w-7xl mx-auto">
       <!-- Breadcrumb -->
       <nav class="flex items-center gap-2 text-sm text-white/60 mb-8" aria-label="Breadcrumb">
-        <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+        <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
         <i class="fa-solid fa-chevron-right text-[10px]"></i>
-        <a href="<?= $base ?>about/index.php" class="hover:text-white transition-colors">About Us</a>
+        <a href="<?= $base ?>about/" class="hover:text-white transition-colors">About Us</a>
         <i class="fa-solid fa-chevron-right text-[10px]"></i>
         <span class="text-white font-medium">Leadership</span>
       </nav>

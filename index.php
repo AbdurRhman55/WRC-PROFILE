@@ -303,7 +303,7 @@ if (strpos($heroImage, 'assets/') !== 0 && strpos($heroImage, 'http') !== 0 && s
                         class="bg-brandRed hover:bg-brandRed-hover text-white font-bold text-sm px-6 py-3 rounded-lg shadow-lg shadow-brandRed/30 transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
                         Donate Now <i class="fa-solid fa-heart text-xs"></i>
                     </a>
-                    <a href="<?= $base ?>our-work/index.php"
+                    <a href="<?= $base ?>our-work/"
                         class="bg-white/10 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold text-sm px-5 py-3 rounded-lg transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
                         Our Work <i class="fa-solid fa-arrow-right text-xs"></i>
                     </a>
@@ -459,7 +459,7 @@ $chairmanFocus     = $chairmanPortrait[ 'focus' ];
                 through
                 humanitarian projects across health, WASH, food and relief distribution, and skill development.</p>
         </div>
-        <div class="text-center"><a href="<?= $base ?>projects/index.php"
+        <div class="text-center"><a href="<?= $base ?>projects/"
                 class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all">View
                 All Projects <i class="fa-solid fa-arrow-right text-xs"></i></a></div>
     </div>
@@ -644,7 +644,7 @@ $chairmanFocus     = $chairmanPortrait[ 'focus' ];
             </a>
             <?php endforeach; ?>
         </div>
-        <div class="text-center mt-10"><a href="<?= $base ?>projects/index.php#active"
+        <div class="text-center mt-10"><a href="<?= $base ?>projects/#active"
                 class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all">View
                 All Active Projects <i class="fa-solid fa-arrow-right text-xs"></i></a></div>
     </div>
@@ -745,7 +745,7 @@ $chairmanFocus     = $chairmanPortrait[ 'focus' ];
                 <div class="mt-3 space-y-3">
                     <?php foreach ($provinces as $province): ?>
                     <?php $provinceProjects = (int) ($provinceProjectCounts[(int) ($province['id'] ?? 0)] ?? 0); ?>
-                    <a href="<?= $base ?>where-we-work/index.php#map"
+                    <a href="<?= $base ?>where-we-work/#map"
                         class="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-brandRed/40 hover:bg-white/[0.07]">
                         <span
                             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-brandRed">
@@ -770,7 +770,7 @@ $chairmanFocus     = $chairmanPortrait[ 'focus' ];
                 </div>
 
                 <div class="mt-6 flex flex-wrap items-center gap-4">
-                    <a href="<?= $base ?>where-we-work/index.php#map"
+                    <a href="<?= $base ?>where-we-work/#map"
                         class="inline-flex items-center gap-2 rounded-lg bg-brandRed px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brandRed/25 transition-all hover:bg-brandRed-hover hover:-translate-y-0.5">
                         Explore Full Coverage <i class="fa-solid fa-map-location-dot text-xs"></i>
                     </a>

@@ -4,6 +4,7 @@ require_once dirname( __DIR__ ) . '/includes/functions.php';
 
 $base = siteBaseUrl();
 $pageTitle = 'Who We Are | WRC About';
+$metaDescription = 'Learn who Welfare & Relief Committee (WRC) is: a Pakistani humanitarian organisation delivering health, WASH, food relief and skill development programmes since 2005.';
 
 // Fetch homepage_sections and filter for who-we-are keys
 $homepageSections = getRows( 'homepage_sections', 'is_active = 1 ORDER BY sort_order ASC' );
@@ -53,9 +54,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 </div>
 <div class = 'container mx-auto px-4 sm:px-6 lg:px-8 relative z-10'>
 <nav class = 'text-xs text-slate-400 mb-6 flex items-center gap-2'>
-<a href = "<?= $base ?>index.php" class = 'hover:text-white transition'>Home</a>
+<a href = "<?= $base ?>" class = 'hover:text-white transition'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[8px]'></i>
-<a href = "<?= $base ?>about/index.php" class = 'hover:text-white transition'>About Us</a>
+<a href = "<?= $base ?>about/" class = 'hover:text-white transition'>About Us</a>
 <i class = 'fa-solid fa-chevron-right text-[8px]'></i>
 <span class = 'text-white'>Who We Are</span>
 </nav>
@@ -173,7 +174,7 @@ Together, We Can Turn Compassion into Meaningful Action.
 <a href = "<?= $base ?>get-involved/contribute-with-us.php" class = 'px-8 py-4 rounded-xl bg-brandRed hover:bg-brandRed-hover text-white font-bold text-sm shadow-lg shadow-brandRed/30 transition-all uppercase tracking-wider'>
 Let’s Work Together
 </a>
-<a href = "<?= $base ?>contact/index.php" class = 'px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition-all uppercase tracking-wider'>
+<a href = "<?= $base ?>contact/" class = 'px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition-all uppercase tracking-wider'>
 Contact Us
 </a>
 </div>

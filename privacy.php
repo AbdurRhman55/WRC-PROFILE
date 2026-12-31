@@ -15,7 +15,7 @@ include __DIR__ . '/includes/header.php';
 <div class = 'absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/70 to-slate-900'></div>
 <div class = 'relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col items-center text-center'>
 <nav class = 'text-xs text-slate-400 mb-6 flex items-center gap-2'>
-<a href = "<?= $base ?>index.php" class = 'hover:text-white transition'>Home</a>
+<a href = "<?= $base ?>" class = 'hover:text-white transition'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[8px]'></i>
 <span class = 'text-white'>Privacy Policy</span>
 </nav>
@@ -141,7 +141,7 @@ Data Security
 <li>Secure backup and disaster-recovery procedures.</li>
 <li>Staff training on data protection, confidentiality, and incident-response protocols.</li>
 </ul>
-<p>While we take every reasonable precaution, no method of electronic transmission or storage is completely secure. If you become aware of a security vulnerability, please report it immediately through our <a href = "<?= $base ?>contact/index.php#whistleblower" class = 'text-brandRed font-medium hover:underline'>Report a Concern</a> channel.</p>
+<p>While we take every reasonable precaution, no method of electronic transmission or storage is completely secure. If you become aware of a security vulnerability, please report it immediately through our <a href = "<?= $base ?>contact/#whistleblower" class = 'text-brandRed font-medium hover:underline'>Report a Concern</a> channel.</p>
 </div>
 </section>
 
@@ -186,7 +186,7 @@ Children's Privacy
     </h2>
     <div class="prose-custom space-y-4 text-slate-600 text-sm leading-relaxed">
       <p>WRC is committed to protecting the privacy of children. We do not knowingly collect personal information directly from children under the age of 13 without the explicit consent of a parent or legal guardian. In the case of child-protection and education programmes, data is collected through authorised caregivers, social workers, or institutional representatives in accordance with safeguarding policies.</p>
-      <p>If we become aware that personal information has been collected from a child without appropriate consent, we will take prompt steps to delete that information. If you believe a child has provided us with personal data, please <a href="<?= $base ?>contact/index.php" class="text-brandRed font-medium hover:underline">contact us</a> immediately.</p>
+      <p>If we become aware that personal information has been collected from a child without appropriate consent, we will take prompt steps to delete that information. If you believe a child has provided us with personal data, please <a href="<?= $base ?>contact/" class="text-brandRed font-medium hover:underline">contact us</a> immediately.</p>
     </div>
   </section>
 

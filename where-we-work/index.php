@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/includes/functions.php';
 
 $base = siteBaseUrl();
 $pageTitle = 'Where We Work - Geographic Coverage | WRC';
+$metaDescription = 'Discover where WRC works across Khyber Pakhtunkhwa and Punjab, including district coverage, project locations and the communities we serve across Pakistan.';
 
 // Fetch hero + content from dedicated tables
 $heroRow   = getRow('where_we_work_hero');
@@ -487,6 +488,7 @@ foreach ($provinceSections as $ps) {
 }
 
 // Province outlines for the coverage map (public-domain geometry).
+if (!defined('WRC_MAP_DATA')) define('WRC_MAP_DATA', true);
 $mapGeo = require __DIR__ . '/pakistan-map.php';
 include dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -609,7 +611,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-10 md:py-12 lg:py-12">
     <div class="max-w-7xl mx-auto">
       <div class="flex items-center gap-2 text-white/60 text-xs font-medium uppercase tracking-widest mb-4">
-        <a href="<?= $base ?>index.php" class="hover:text-white transition">Home</a>
+        <a href="<?= $base ?>" class="hover:text-white transition">Home</a>
         <i class="fa-solid fa-chevron-right text-[8px]"></i>
         <span class="text-white">Where We Work</span>
       </div>
@@ -980,7 +982,7 @@ include dirname(__DIR__) . '/includes/header.php';
           <?php if (count($district['projects']) > 2): ?>
           <!-- Opens the portfolio pre-searched for this area, so the extra
                projects behind the count are one click away. -->
-          <a href="<?= $base ?>projects/index.php?q=<?= urlencode($district['search_term']) ?>" class="group inline-flex items-center gap-1 text-[10px] font-semibold text-brandRed transition-colors hover:text-brandRed-hover">
+          <a href="<?= $base ?>projects/?q=<?= urlencode($district['search_term']) ?>" class="group inline-flex items-center gap-1 text-[10px] font-semibold text-brandRed transition-colors hover:text-brandRed-hover">
             +<?= count($district['projects']) - 2 ?> more <i class="fa-solid fa-arrow-right text-[8px] transition-transform group-hover:translate-x-0.5"></i>
           </a>
           <?php endif; ?>

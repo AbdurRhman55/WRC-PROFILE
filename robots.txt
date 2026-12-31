@@ -1,0 +1,16 @@
+# WRC Website - robots.txt
+# https://wrc.org.pk/
+
+User-agent: *
+Allow: /
+
+# Private dashboard and source files
+Disallow: /admin/
+Disallow: /database/
+Disallow: /includes/
+Disallow: /scratch/
+Disallow: /db-check.php
+Disallow: /run-projects-migration.php
+
+# XML sitemap
+Sitemap: https://wrc.org.pk/sitemap.xml

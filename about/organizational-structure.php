@@ -46,9 +46,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 
   <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
     <nav class="text-xs text-slate-400 mb-6 flex items-center gap-2">
-      <a href="<?= $base ?>index.php" class="hover:text-white transition">Home</a>
+      <a href="<?= $base ?>" class="hover:text-white transition">Home</a>
       <i class="fa-solid fa-chevron-right text-[8px]"></i>
-      <a href="<?= $base ?>about/index.php" class="hover:text-white transition">About Us</a>
+      <a href="<?= $base ?>about/" class="hover:text-white transition">About Us</a>
       <i class="fa-solid fa-chevron-right text-[8px]"></i>
       <span class="text-white">Organizational Structure</span>
     </nav>

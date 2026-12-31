@@ -31,7 +31,12 @@ jobs:
             includes/form-submit.php \
             includes/functions.php \
             includes/header.php \
-            index.php
+            index.php \
+            .htaccess \
+            robots.txt \
+            sitemap.php \
+            404.php \
+            includes/.htaccess
           do
             if [ ! -f "$item" ]; then
               echo "ERROR: Missing required file: $item"
@@ -147,7 +152,7 @@ jobs:
           port: ${{ secrets.HOSTINGER_PORT || 22 }}
           timeout: 60s
           command_timeout: 10m
-          source: "about,admin,assets,contact,database,get-involved,impact,news,our-work,projects,where-we-work,index.php,privacy.html,privacy.php,includes/footer.php,includes/form-submit.php,includes/functions.php,includes/header.php,includes/newsletter-subscribe.php,terms.html,terms.php"
+          source: "about,admin,assets,contact,database,get-involved,impact,news,our-work,projects,where-we-work,index.php,privacy.html,privacy.php,includes/footer.php,includes/form-submit.php,includes/functions.php,includes/header.php,includes/newsletter-subscribe.php,includes/.htaccess,terms.html,terms.php,.htaccess,404.php,robots.txt,sitemap.php,admin/.htaccess"
           target: ${{ steps.docroot.outputs.dir }}
           overwrite: true
 
@@ -268,5 +273,20 @@ jobs:
             echo "ERROR: the live homepage did not return 200."
             exit 1
           fi
+
+          sitemap_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 \
+            -H 'Cache-Control: no-cache' "https://$LIVE_DOMAIN/sitemap.xml" || echo 000)"
+          echo "https://$LIVE_DOMAIN/sitemap.xml -> $sitemap_code"
+          if [ "$sitemap_code" != "200" ]; then
+            echo "ERROR: sitemap.xml did not return 200."
+            exit 1
+          fi
+
+          robots_body="$(curl -fsS --max-time 60 "https://$LIVE_DOMAIN/robots.txt" 2>/dev/null || true)"
+          if ! printf '%s\n' "$robots_body" | grep -q 'Sitemap: https://wrc.org.pk/sitemap.xml'; then
+            echo "ERROR: live robots.txt does not reference the XML sitemap."
+            exit 1
+          fi
+          echo "robots.txt references the sitemap."
 
           echo "SUCCESS: live website is reachable and rendering."

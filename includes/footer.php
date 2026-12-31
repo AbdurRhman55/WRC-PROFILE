@@ -19,7 +19,7 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <div class = 'grid grid-cols-1 xl:grid-cols-12 gap-10'>
 
 <div class = 'xl:col-span-4 space-y-5'>
-<a href = "<?= $base ?>index.php" class = 'inline-flex items-center gap-3'>
+<a href = "<?= $base ?>" class = 'inline-flex items-center gap-3'>
 <img src = "<?= $base ?>assets/images/logo.png?v=<?= $logoV ? (string) $logoV : '1' ?>" alt = 'WRC logo' class = 'w-16 h-16 object-contain rounded-2xl bg-white p-2 border border-slate-800' />
 <div>
 <p class = 'text-lg font-semibold text-white font-heading'>Welfare & Relief <br> Committee</p>
@@ -28,7 +28,7 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <p class = 'max-w-md leading-relaxed text-slate-400'>WRC partners with institutions, governments, and field agencies to deliver clean water, health services, education, and emergency relief across vulnerable communities.</p>
 <div class = 'flex flex-wrap gap-3'>
 <a href = "<?= $base ?>get-involved/contribute-with-us.php" class = 'inline-flex items-center justify-center rounded-full bg-brandRed px-5 py-3 text-white text-sm font-semibold shadow-lg shadow-brandRed/20 hover:bg-[#a30000] transition'>Let’s Work Together</a>
-<a href = "<?= $base ?>contact/index.php" class = 'inline-flex items-center justify-center rounded-full border border-slate-700 px-5 py-3 text-slate-200 text-sm hover:bg-slate-800 transition'>Contact Us</a>
+<a href = "<?= $base ?>contact/" class = 'inline-flex items-center justify-center rounded-full border border-slate-700 px-5 py-3 text-slate-200 text-sm hover:bg-slate-800 transition'>Contact Us</a>
 </div>
 <div class = 'pt-1'>
 <p class = 'text-white font-semibold uppercase tracking-[0.2em] text-xs mb-2'>Newsletter</p>
@@ -44,11 +44,11 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <div class = 'xl:col-span-2'>
 <h4 class = 'text-white font-semibold uppercase tracking-[0.2em] text-xs mb-4'>Explore</h4>
 <ul class = 'space-y-3 text-slate-400'>
-<li><a href = "<?= $base ?>index.php" class = 'hover:text-white transition'>Home</a></li>
-<li><a href = "<?= $base ?>about/index.php" class = 'hover:text-white transition'>About Us</a></li>
-<li><a href = "<?= $base ?>our-work/index.php" class = 'hover:text-white transition'>Our Work</a></li>
-<li><a href = "<?= $base ?>projects/index.php" class = 'hover:text-white transition'>Projects</a></li>
-<li><a href = "<?= $base ?>news/index.php" class = 'hover:text-white transition'>News</a></li>
+<li><a href = "<?= $base ?>" class = 'hover:text-white transition'>Home</a></li>
+<li><a href = "<?= $base ?>about/" class = 'hover:text-white transition'>About Us</a></li>
+<li><a href = "<?= $base ?>our-work/" class = 'hover:text-white transition'>Our Work</a></li>
+<li><a href = "<?= $base ?>projects/" class = 'hover:text-white transition'>Projects</a></li>
+<li><a href = "<?= $base ?>news/" class = 'hover:text-white transition'>News</a></li>
 <li><a href = "<?= $base ?>news/blog.php" class = 'hover:text-white transition'>Blog</a></li>
 <li><a href = "<?= $base ?>news/gallery.php" class = 'hover:text-white transition'>Photo Galleries</a></li>
 </ul>
@@ -57,10 +57,10 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <div class = 'xl:col-span-3'>
 <h4 class = 'text-white font-semibold uppercase tracking-[0.2em] text-xs mb-4'>Our Projects</h4>
 <ul class = 'space-y-3 text-slate-400'>
-<li><a href = "<?= $base ?>projects/index.php" class = 'hover:text-white transition'>All Projects</a></li>
-<li><a href = "<?= $base ?>projects/index.php#active" class = 'hover:text-white transition'>Active Projects</a></li>
-<li><a href = "<?= $base ?>projects/index.php#completed" class = 'hover:text-white transition'>Completed Projects</a></li>
-<li><a href = "<?= $base ?>get-involved/index.php" class = 'hover:text-white transition'>Get Involved</a></li>
+<li><a href = "<?= $base ?>projects/" class = 'hover:text-white transition'>All Projects</a></li>
+<li><a href = "<?= $base ?>projects/#active" class = 'hover:text-white transition'>Active Projects</a></li>
+<li><a href = "<?= $base ?>projects/#completed" class = 'hover:text-white transition'>Completed Projects</a></li>
+<li><a href = "<?= $base ?>get-involved/" class = 'hover:text-white transition'>Get Involved</a></li>
 </ul>
 </div>
 
@@ -98,7 +98,7 @@ if ( !isset( $logoV ) ) $logoV = @filemtime( dirname( __DIR__ ) . '/assets/image
 <div class = 'flex flex-wrap items-center gap-x-3 gap-y-2 justify-center md:justify-end text-slate-400'>
 <a href = "<?= $base ?>privacy.php" class = 'hover:text-white transition'>Privacy Policy</a>
 <a href = "<?= $base ?>terms.php" class = 'hover:text-white transition'>Terms of Use</a>
-<a href = "<?= $base ?>contact/index.php" class = 'hover:text-white transition'>Support</a>
+<a href = "<?= $base ?>contact/" class = 'hover:text-white transition'>Support</a>
 </div>
 </div>
 </div>
@@ -200,7 +200,7 @@ if ( $popupArticle ) {
 <a href = "<?= $popupHref ?>" class = 'inline-flex items-center gap-2 bg-brandRed hover:bg-brandRed-hover text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-xl transition-all'>
 Read Full Story <i class = 'fa-solid fa-arrow-right text-[10px]'></i>
 </a>
-<a href = "<?= $base ?>news/index.php" class = 'text-xs font-semibold text-slate-500 hover:text-brandRed transition-colors'>All news</a>
+<a href = "<?= $base ?>news/" class = 'text-xs font-semibold text-slate-500 hover:text-brandRed transition-colors'>All news</a>
 </div>
 </div>
 

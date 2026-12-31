@@ -4,7 +4,7 @@ require_once dirname( __DIR__ ) . '/includes/functions.php';
 
 $base = siteBaseUrl();
 $pageTitle = 'Policies & Compliance | WRC';
-$pageDesc = 'Upholding Integrity, Transparency and Accountability - Welfare & Relief Committee (WRC) Policies & Compliance Framework';
+$metaDescription = 'Read the WRC policies and compliance framework covering governance, ethics, safeguarding, financial accountability, transparency and community protection.';
 
 $homepageSections = getRows( 'homepage_sections', 'is_active = 1 ORDER BY sort_order ASC' );
 $pageSections = [];
@@ -164,9 +164,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
         <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 max-w-6xl">
             <!-- Breadcrumbs -->
             <nav class="text-xs text-slate-400 mb-6 flex items-center gap-2 flex-wrap" aria-label="Breadcrumb">
-                <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+                <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
                 <i class="fa-solid fa-chevron-right text-[8px] text-slate-500"></i>
-                <a href="<?= $base ?>about/index.php" class="hover:text-white transition-colors">About Us</a>
+                <a href="<?= $base ?>about/" class="hover:text-white transition-colors">About Us</a>
                 <i class="fa-solid fa-chevron-right text-[8px] text-slate-500"></i>
                 <span class="text-brandRed font-medium">Policies & Compliance</span>
             </nav>

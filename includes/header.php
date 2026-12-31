@@ -103,6 +103,119 @@ if ( !isset( $base ) ) $base = function_exists( 'siteBaseUrl' ) ? siteBaseUrl() 
 if ( !isset( $pageTitle ) ) $pageTitle = 'Welfare & Relief Committee (WRC) - Official NGO Portal';
 if ( !isset( $metaDescription ) ) $metaDescription = 'Welfare & Relief Committee (WRC) is a non-profit humanitarian organization delivering health, WASH, food and relief distribution, and skill development programmes across Pakistan.';
 
+// ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===
+// SEO META, CANONICAL, OPEN GRAPH + STRUCTURED DATA
+// ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===
+if ( !isset( $metaRobots ) || trim( (string) $metaRobots ) === '' ) {
+    $metaRobots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+}
+if ( !isset( $canonicalUrl ) ) {
+    $canonicalUrl = function_exists( 'wrcCurrentCanonicalUrl' ) ? wrcCurrentCanonicalUrl() : '';
+}
+if ( !isset( $ogType ) || $ogType === '' ) $ogType = 'website';
+if ( !isset( $ogImagePath ) || $ogImagePath === '' ) $ogImagePath = 'assets/images/hero.jpg';
+
+$seoTitlePlain = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( strip_tags( (string) $pageTitle ), ENT_QUOTES, 'UTF-8' ) ) );
+$seoDescPlain  = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( strip_tags( (string) $metaDescription ), ENT_QUOTES, 'UTF-8' ) ) );
+if ( $seoDescPlain === '' ) {
+    $seoDescPlain = $seoTitlePlain;
+}
+if ( mb_strlen( $seoDescPlain ) > 300 ) {
+    $seoDescPlain = rtrim( mb_substr( $seoDescPlain, 0, 297 ) ) . '...';
+}
+
+$seoOrigin       = function_exists( 'siteOrigin' ) ? siteOrigin() : '';
+$seoOgImage      = function_exists( 'wrcAbsoluteUrl' ) ? wrcAbsoluteUrl( (string) $ogImagePath ) : (string) $ogImagePath;
+$seoSiteName     = 'Welfare & Relief Committee (WRC)';
+$seoCanonical    = !empty( $canonicalUrl ) ? (string) $canonicalUrl : '';
+$seoIs404        = isset( $seoIs404 ) && $seoIs404;
+
+// Build one connected JSON-LD graph: NGO + WebSite on every page, WebPage
+// for the current URL, then any page-specific blocks (Article, Breadcrumb...).
+$seoGraph = [];
+if ( $seoOrigin !== '' && !$seoIs404 ) {
+    $seoSameAs = [
+        'https://www.facebook.com/wrc.org.pk',
+        'https://www.linkedin.com/company/wrc-pakistan',
+        'https://www.instagram.com/wrc.pakistan',
+        'https://x.com/WRC_Pakistan',
+        'https://www.youtube.com/@WRC-Pakistan',
+    ];
+    $seoOrg = [
+        '@type'        => 'NGO',
+        '@id'          => $seoOrigin . '/#organization',
+        'name'         => $seoSiteName,
+        'alternateName'=> 'WRC',
+        'url'          => $seoOrigin . '/',
+        'logo'         => [
+            '@type'      => 'ImageObject',
+            '@id'        => $seoOrigin . '/#logo',
+            'url'        => $seoOrigin . '/assets/images/logo.png',
+            'contentUrl' => $seoOrigin . '/assets/images/logo.png',
+        ],
+        'image'        => [ '@id' => $seoOrigin . '/#logo' ],
+        'description'  => 'Welfare & Relief Committee (WRC) is a non-profit humanitarian organization delivering health, WASH, food and relief distribution, and skill development programmes across Pakistan.',
+        'foundingDate' => '2005',
+        'email'        => function_exists( 'getSetting' ) ? getSetting( 'email', 'info@wrc.org.pk' ) : 'info@wrc.org.pk',
+        'telephone'    => function_exists( 'getSetting' ) ? getSetting( 'phone', '' ) : '',
+        'address'      => [
+            '@type'           => 'PostalAddress',
+            'streetAddress'   => function_exists( 'getSetting' ) ? getSetting( 'address', '' ) : '',
+            'addressLocality' => 'Peshawar',
+            'addressRegion'   => 'Khyber Pakhtunkhwa',
+            'addressCountry'  => 'PK',
+        ],
+        'areaServed'   => [ '@type' => 'Country', 'name' => 'Pakistan' ],
+        'sameAs'       => $seoSameAs,
+    ];
+    $seoGraph[] = $seoOrg;
+    $seoGraph[] = [
+        '@type'      => 'WebSite',
+        '@id'        => $seoOrigin . '/#website',
+        'url'        => $seoOrigin . '/',
+        'name'       => $seoSiteName,
+        'publisher'  => [ '@id' => $seoOrigin . '/#organization' ],
+        'inLanguage' => 'en',
+        'potentialAction' => [
+            '@type'       => 'SearchAction',
+            'target'      => [
+                '@type'       => 'EntryPoint',
+                'urlTemplate' => $seoOrigin . '/news/blog.php?q={search_term_string}',
+            ],
+            'query-input' => 'required name=search_term_string',
+        ],
+    ];
+
+    if ( $seoCanonical !== '' ) {
+        $seoGraph[] = [
+            '@type'              => isset( $schemaType ) && $schemaType !== '' ? $schemaType : 'WebPage',
+            '@id'                => $seoCanonical . '#webpage',
+            'url'                => $seoCanonical,
+            'name'               => $seoTitlePlain,
+            'description'        => $seoDescPlain,
+            'isPartOf'           => [ '@id' => $seoOrigin . '/#website' ],
+            'about'              => [ '@id' => $seoOrigin . '/#organization' ],
+            'inLanguage'         => 'en',
+            'primaryImageOfPage' => [ '@type' => 'ImageObject', 'url' => $seoOgImage ],
+        ];
+    }
+
+    if ( !empty( $schemaBlocks ) && is_array( $schemaBlocks ) ) {
+        foreach ( $schemaBlocks as $schemaBlock ) {
+            if ( is_array( $schemaBlock ) && $schemaBlock ) {
+                $seoGraph[] = $schemaBlock;
+            }
+        }
+    }
+}
+$seoJsonLd = '';
+if ( $seoGraph ) {
+    $seoJsonLd = (string) json_encode(
+        [ '@context' => 'https://schema.org', '@graph' => $seoGraph ],
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+    );
+}
+
 // Detect current section for navbar active state
 $currentFile = basename( $_SERVER[ 'PHP_SELF' ] );
 $currentDir = basename( dirname( $_SERVER[ 'PHP_SELF' ] ) );
@@ -122,9 +235,41 @@ elseif ( $currentFile === 'index.php' && $currentDir === '' ) $navActive = 'home
 <head>
 <meta charset = 'UTF-8'>
 <meta name = 'viewport' content = 'width=device-width, initial-scale=1.0'>
-<title><?= $pageTitle ?></title>
-<meta name = 'description' content = "<?= $metaDescription ?>">
+<title><?= htmlspecialchars( $seoTitlePlain, ENT_QUOTES, 'UTF-8' ) ?></title>
+<meta name = 'description' content = "<?= htmlspecialchars( $seoDescPlain, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta name = 'robots' content = "<?= htmlspecialchars( (string) $metaRobots, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php if ( $seoCanonical !== '' ): ?>
+<link rel = 'canonical' href = "<?= htmlspecialchars( $seoCanonical, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php endif; ?>
 <meta name = 'google-site-verification' content = 'PJ8lEHKy-H9pjD6Ve8jxe5ibJ-muG4vLhBM6GshQ6yY'>
+<meta name = 'theme-color' content = '#ca0000'>
+
+<!-- Open Graph -->
+<meta property = 'og:locale' content = 'en_US'>
+<meta property = 'og:type' content = "<?= htmlspecialchars( (string) $ogType, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta property = 'og:site_name' content = "<?= htmlspecialchars( $seoSiteName, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta property = 'og:title' content = "<?= htmlspecialchars( $seoTitlePlain, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta property = 'og:description' content = "<?= htmlspecialchars( $seoDescPlain, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php if ( $seoCanonical !== '' ): ?>
+<meta property = 'og:url' content = "<?= htmlspecialchars( $seoCanonical, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php endif; ?>
+<meta property = 'og:image' content = "<?= htmlspecialchars( $seoOgImage, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta property = 'og:image:alt' content = "<?= htmlspecialchars( $seoTitlePlain, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php if ( !empty( $articlePublishedTime ) ): ?>
+<meta property = 'article:published_time' content = "<?= htmlspecialchars( (string) $articlePublishedTime, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php endif; ?>
+<?php if ( !empty( $articleModifiedTime ) ): ?>
+<meta property = 'article:modified_time' content = "<?= htmlspecialchars( (string) $articleModifiedTime, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php endif; ?>
+
+<!-- Twitter / X -->
+<meta name = 'twitter:card' content = 'summary_large_image'>
+<meta name = 'twitter:title' content = "<?= htmlspecialchars( $seoTitlePlain, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta name = 'twitter:description' content = "<?= htmlspecialchars( $seoDescPlain, ENT_QUOTES, 'UTF-8' ) ?>">
+<meta name = 'twitter:image' content = "<?= htmlspecialchars( $seoOgImage, ENT_QUOTES, 'UTF-8' ) ?>">
+<?php if ( $seoJsonLd !== '' ): ?>
+<script type = 'application/ld+json'><?= $seoJsonLd ?></script>
+<?php endif; ?>
 
 <!-- Tailwind CSS CDN -->
 <script src = 'https://cdn.tailwindcss.com'></script>
@@ -253,7 +398,7 @@ tailwind.config = {
             <div class = 'flex items-center justify-between h-20 gap-4'>
 
             <!-- BRAND LOGO -->
-            <a href = "<?= $base ?>index.php" class = 'flex items-center gap-3 shrink-0 group'>
+            <a href = "<?= $base ?>" class = 'flex items-center gap-3 shrink-0 group'>
             <img src = "<?= $base ?>assets/images/logo.png?v=<?= $logoV ? (string) $logoV : '1' ?>" alt = 'WRC logo' class = 'w-32 h-18 transition-all group-hover:border-brandRed' />
             </a>
 
@@ -261,13 +406,13 @@ tailwind.config = {
             <nav class = 'hidden lg:flex items-center gap-1 xl:gap-1.5 text-[11px] xl:text-xs font-medium text-slate-600'>
 
             <!-- 1. HOME -->
-            <a href = "<?= $base ?>index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'home' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all">
+            <a href = "<?= $base ?>" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'home' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all">
             HOME
             </a>
 
             <!-- 2. ABOUT US -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>about/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'about' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>about/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'about' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             ABOUT US <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full left-0 w-64 bg-white border border-gray-100 rounded-2xl shadow-xl p-3 text-slate-600 text-xs'>
@@ -286,59 +431,59 @@ tailwind.config = {
             <a href = "<?= $base ?>about/annual-reports.php" class = 'block px-3 py-1.5 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-file-invoice w-4 text-center mr-1 text-slate-400'></i> Annual Reports</a>
 
             <div class = 'mt-2 pt-2 border-t border-slate-100'>
-            <a href = "<?= $base ?>contact/index.php" class = 'block px-3 py-1.5 rounded-xl hover:bg-slate-800 hover:text-white transition-colors font-medium'><i class = 'fa-solid fa-address-book w-4 text-center mr-1 text-slate-400'></i> Contact Us</a>
+            <a href = "<?= $base ?>contact/" class = 'block px-3 py-1.5 rounded-xl hover:bg-slate-800 hover:text-white transition-colors font-medium'><i class = 'fa-solid fa-address-book w-4 text-center mr-1 text-slate-400'></i> Contact Us</a>
             </div>
             </div>
             </div>
 
             <!-- 3. OUR WORK ( MEGA MENU ) -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>our-work/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'our-work' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>our-work/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'our-work' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             OUR WORK <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full left-0 w-56 bg-white border border-gray-100 rounded-2xl shadow-xl p-2 text-slate-600 text-xs'>
-            <a href = "<?= $base ?>projects/index.php" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-folder-open mr-2 text-slate-400'></i> All Projects</a>
-            <a href = "<?= $base ?>projects/index.php#active" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-spinner mr-2 text-slate-400'></i> Active Projects</a>
-            <a href = "<?= $base ?>projects/index.php#completed" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-circle-check mr-2 text-slate-400'></i> Completed Projects</a>
-            <a href = "<?= $base ?>our-work/index.php" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-info-circle mr-2 text-slate-400'></i> About Our Work</a>
-            <a href = "<?= $base ?>projects/index.php#dashboard" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-chart-line mr-2 text-slate-400'></i> Project Dashboard</a>
+            <a href = "<?= $base ?>projects/" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-folder-open mr-2 text-slate-400'></i> All Projects</a>
+            <a href = "<?= $base ?>projects/#active" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-spinner mr-2 text-slate-400'></i> Active Projects</a>
+            <a href = "<?= $base ?>projects/#completed" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-circle-check mr-2 text-slate-400'></i> Completed Projects</a>
+            <a href = "<?= $base ?>our-work/" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-info-circle mr-2 text-slate-400'></i> About Our Work</a>
+            <a href = "<?= $base ?>projects/#dashboard" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-chart-line mr-2 text-slate-400'></i> Project Dashboard</a>
             </div>
             </div>
 
             <!-- 4. WHERE WE WORK -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>where-we-work/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'where-we-work' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>where-we-work/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'where-we-work' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             WHERE WE WORK <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full left-0 w-56 bg-white border border-gray-100 rounded-2xl shadow-xl p-2 text-slate-600 text-xs'>
-            <a href = "<?= $base ?>where-we-work/index.php#map" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-map-location-dot mr-2 text-slate-400'></i> Pakistan Map</a>
-            <a href = "<?= $base ?>where-we-work/index.php#kp" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-mountain mr-2 text-slate-400'></i> Khyber Pakhtunkhwa</a>
-            <a href = "<?= $base ?>where-we-work/index.php#punjab" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-wheat-awn mr-2 text-slate-400'></i> Punjab</a>
-            <a href = "<?= $base ?>where-we-work/index.php#districts" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-layer-group mr-2 text-slate-400'></i> District Coverage</a>
+            <a href = "<?= $base ?>where-we-work/#map" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-map-location-dot mr-2 text-slate-400'></i> Pakistan Map</a>
+            <a href = "<?= $base ?>where-we-work/#kp" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-mountain mr-2 text-slate-400'></i> Khyber Pakhtunkhwa</a>
+            <a href = "<?= $base ?>where-we-work/#punjab" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-wheat-awn mr-2 text-slate-400'></i> Punjab</a>
+            <a href = "<?= $base ?>where-we-work/#districts" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-layer-group mr-2 text-slate-400'></i> District Coverage</a>
             </div>
             </div>
 
             <!-- 6. IMPACT -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>impact/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'impact' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>impact/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'impact' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             IMPACT <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full left-0 w-56 bg-white border border-gray-100 rounded-2xl shadow-xl p-2 text-slate-600 text-xs'>
-            <a href = "<?= $base ?>impact/index.php#dashboard" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-chart-pie mr-2 text-slate-400'></i> Impact Dashboard</a>
-            <a href = "<?= $base ?>impact/index.php#stats" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-users-viewfinder mr-2 text-slate-400'></i> Beneficiary Statistics</a>
-            <a href = "<?= $base ?>impact/index.php#mne" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-clipboard-check mr-2 text-slate-400'></i> Monitoring & Evaluation</a>
-            <a href = "<?= $base ?>impact/index.php#case-studies" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-book-open-reader mr-2 text-slate-400'></i> Case Studies</a>
-            <a href = "<?= $base ?>impact/index.php#sdgs" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-globe mr-2 text-slate-400'></i> SDG Contributions</a>
+            <a href = "<?= $base ?>impact/#dashboard" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-chart-pie mr-2 text-slate-400'></i> Impact Dashboard</a>
+            <a href = "<?= $base ?>impact/#stats" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-users-viewfinder mr-2 text-slate-400'></i> Beneficiary Statistics</a>
+            <a href = "<?= $base ?>impact/#mne" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-clipboard-check mr-2 text-slate-400'></i> Monitoring & Evaluation</a>
+            <a href = "<?= $base ?>impact/#case-studies" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-book-open-reader mr-2 text-slate-400'></i> Case Studies</a>
+            <a href = "<?= $base ?>impact/#sdgs" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-globe mr-2 text-slate-400'></i> SDG Contributions</a>
             </div>
             </div>
 
             <!-- 7. NEWS & MEDIA -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>news/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'news' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>news/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'news' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             NEWS & MEDIA <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full right-0 w-56 bg-white border border-gray-100 rounded-2xl shadow-xl p-2 text-slate-600 text-xs'>
-            <a href = "<?= $base ?>news/index.php#news" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-newspaper mr-2 text-slate-400'></i> Latest News</a>
+            <a href = "<?= $base ?>news/#news" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-newspaper mr-2 text-slate-400'></i> Latest News</a>
             <a href = "<?= $base ?>news/blog.php" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-pen-nib mr-2 text-slate-400'></i> Blog</a>
             <a href = "<?= $base ?>news/gallery.php" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-images mr-2 text-slate-400'></i> Photo Gallery</a>
             </div>
@@ -346,25 +491,25 @@ tailwind.config = {
 
             <!-- 8. GET INVOLVED -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>get-involved/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'get-involved' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>get-involved/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'get-involved' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             GET INVOLVED <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full right-0 w-56 bg-white border border-gray-100 rounded-2xl shadow-xl p-2 text-slate-600 text-xs'>
             <a href = "<?= $base ?>get-involved/contribute-with-us.php" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-handshake mr-2 text-slate-400'></i> Let’s Work Together</a>
-            <a href = "<?= $base ?>get-involved/index.php#volunteer" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-hands-holding-child mr-2 text-slate-400'></i> Volunteer</a>
+            <a href = "<?= $base ?>get-involved/#volunteer" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-hands-holding-child mr-2 text-slate-400'></i> Volunteer</a>
             </div>
             </div>
 
             <!-- 9. CONTACT -->
             <div class = 'nav-item-dropdown'>
-            <a href = "<?= $base ?>contact/index.php" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'contact' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
+            <a href = "<?= $base ?>contact/" class = "nav-link-item px-2.5 py-2 rounded-lg <?= $navActive === 'contact' ? 'text-brandRed font-semibold' : 'hover:text-white hover:bg-slate-800/60' ?> transition-all flex items-center gap-1">
             CONTACT <i class = 'fa-solid fa-chevron-down text-[8px] opacity-60'></i>
             </a>
             <div class = 'dropdown-menu absolute top-full right-0 w-56 bg-white border border-gray-100 rounded-2xl shadow-xl p-2 text-slate-600 text-xs'>
-            <a href = "<?= $base ?>contact/index.php" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-envelope-open-text mr-2 text-slate-400'></i> Contact Us</a>
-            <a href = "<?= $base ?>contact/index.php#offices" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-building-user mr-2 text-slate-400'></i> Office Locations</a>
-            <a href = "<?= $base ?>contact/index.php#feedback" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-comment-dots mr-2 text-slate-400'></i> Feedback</a>
-            <a href = "<?= $base ?>contact/index.php#whistleblower" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-triangle-exclamation mr-2 text-slate-400'></i> Report a Concern</a>
+            <a href = "<?= $base ?>contact/" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-envelope-open-text mr-2 text-slate-400'></i> Contact Us</a>
+            <a href = "<?= $base ?>contact/#offices" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-building-user mr-2 text-slate-400'></i> Office Locations</a>
+            <a href = "<?= $base ?>contact/#feedback" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-comment-dots mr-2 text-slate-400'></i> Feedback</a>
+            <a href = "<?= $base ?>contact/#whistleblower" class = 'block px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors'><i class = 'fa-solid fa-triangle-exclamation mr-2 text-slate-400'></i> Report a Concern</a>
             </div>
             </div>
 
@@ -438,7 +583,7 @@ tailwind.config = {
             </div>
             </div>
 
-            <a href = "<?= $base ?>news/index.php" class = 'shrink-0 hidden sm:inline-flex items-center gap-1.5 pl-4 text-[10px] font-bold uppercase tracking-wider text-white/85 hover:text-white transition-colors border-l border-white/25 px-3 sm:px-4'>
+            <a href = "<?= $base ?>news/" class = 'shrink-0 hidden sm:inline-flex items-center gap-1.5 pl-4 text-[10px] font-bold uppercase tracking-wider text-white/85 hover:text-white transition-colors border-l border-white/25 px-3 sm:px-4'>
             All News <i class = 'fa-solid fa-arrow-right text-[9px]'></i>
             </a>
             </div>
@@ -450,7 +595,7 @@ tailwind.config = {
             <div id = 'mobile-tray-overlay' class = 'mobile-tray-overlay'></div>
             <div id = 'mobile-tray' class = 'mobile-tray' role = 'dialog' aria-modal = 'true' aria-label = 'Navigation menu'>
             <div class = 'mobile-tray-header'>
-            <a href = "<?= $base ?>index.php" class = 'flex items-center gap-2.5'>
+            <a href = "<?= $base ?>" class = 'flex items-center gap-2.5'>
             <img src = "<?= $base ?>assets/images/logo.png?v=<?= $logoV ? (string) $logoV : '1' ?>" alt = 'WRC logo' class = 'w-9 h-9 object-contain rounded-lg bg-slate-100 p-1' />
             <span class = 'text-sm font-bold text-slate-900 tracking-wide'>WRC</span>
             </a>
@@ -461,7 +606,7 @@ tailwind.config = {
 
             <div class = 'mobile-tray-body'>
             <nav class = 'mobile-tray-nav'>
-            <a href = "<?= $base ?>index.php" class = 'mobile-tray-link'>HOME</a>
+            <a href = "<?= $base ?>" class = 'mobile-tray-link'>HOME</a>
 
             <button class = 'mobile-tray-accordion-btn' data-delay = '0.05'>
             <span>ABOUT US</span>
@@ -483,10 +628,10 @@ tailwind.config = {
             <i class = 'acc-icon fa-solid fa-chevron-down'></i>
             </button>
             <div class = 'mobile-tray-submenu'><div>
-            <a href = "<?= $base ?>our-work/index.php">About Our Work</a>
-            <a href = "<?= $base ?>projects/index.php">All Projects</a>
-            <a href = "<?= $base ?>projects/index.php#active">Active Projects</a>
-            <a href = "<?= $base ?>projects/index.php#completed">Completed Projects</a>
+            <a href = "<?= $base ?>our-work/">About Our Work</a>
+            <a href = "<?= $base ?>projects/">All Projects</a>
+            <a href = "<?= $base ?>projects/#active">Active Projects</a>
+            <a href = "<?= $base ?>projects/#completed">Completed Projects</a>
             </div></div>
 
             <button class = 'mobile-tray-accordion-btn' data-delay = '0.15'>
@@ -494,11 +639,11 @@ tailwind.config = {
             <i class = 'acc-icon fa-solid fa-chevron-down'></i>
             </button>
             <div class = 'mobile-tray-submenu'><div>
-            <a href = "<?= $base ?>projects/index.php#active">Active Projects</a>
-            <a href = "<?= $base ?>projects/index.php#completed">Completed Projects</a>
-            <a href = "<?= $base ?>projects/index.php#portfolio">Project Portfolio</a>
-            <a href = "<?= $base ?>projects/index.php#stories">Success Stories</a>
-            <a href = "<?= $base ?>projects/index.php#dashboard">Project Dashboard</a>
+            <a href = "<?= $base ?>projects/#active">Active Projects</a>
+            <a href = "<?= $base ?>projects/#completed">Completed Projects</a>
+            <a href = "<?= $base ?>projects/#portfolio">Project Portfolio</a>
+            <a href = "<?= $base ?>projects/#stories">Success Stories</a>
+            <a href = "<?= $base ?>projects/#dashboard">Project Dashboard</a>
             </div></div>
 
             <button class = 'mobile-tray-accordion-btn' data-delay = '0.25'>
@@ -506,11 +651,11 @@ tailwind.config = {
             <i class = 'acc-icon fa-solid fa-chevron-down'></i>
             </button>
             <div class = 'mobile-tray-submenu'><div>
-            <a href = "<?= $base ?>where-we-work/index.php">Overview</a>
-            <a href = "<?= $base ?>where-we-work/index.php#map">Pakistan Map</a>
-            <a href = "<?= $base ?>where-we-work/index.php#kp">Khyber Pakhtunkhwa</a>
-            <a href = "<?= $base ?>where-we-work/index.php#punjab">Punjab</a>
-            <a href = "<?= $base ?>where-we-work/index.php#districts">District Coverage</a>
+            <a href = "<?= $base ?>where-we-work/">Overview</a>
+            <a href = "<?= $base ?>where-we-work/#map">Pakistan Map</a>
+            <a href = "<?= $base ?>where-we-work/#kp">Khyber Pakhtunkhwa</a>
+            <a href = "<?= $base ?>where-we-work/#punjab">Punjab</a>
+            <a href = "<?= $base ?>where-we-work/#districts">District Coverage</a>
             </div></div>
 
             <button class = 'mobile-tray-accordion-btn' data-delay = '0.30'>
@@ -518,11 +663,11 @@ tailwind.config = {
             <i class = 'acc-icon fa-solid fa-chevron-down'></i>
             </button>
             <div class = 'mobile-tray-submenu'><div>
-            <a href = "<?= $base ?>impact/index.php">Impact Dashboard</a>
-            <a href = "<?= $base ?>impact/index.php#stats">Beneficiary Statistics</a>
-            <a href = "<?= $base ?>impact/index.php#mne">Monitoring & Evaluation</a>
-            <a href = "<?= $base ?>impact/index.php#case-studies">Case Studies</a>
-            <a href = "<?= $base ?>impact/index.php#sdgs">SDG Contributions</a>
+            <a href = "<?= $base ?>impact/">Impact Dashboard</a>
+            <a href = "<?= $base ?>impact/#stats">Beneficiary Statistics</a>
+            <a href = "<?= $base ?>impact/#mne">Monitoring & Evaluation</a>
+            <a href = "<?= $base ?>impact/#case-studies">Case Studies</a>
+            <a href = "<?= $base ?>impact/#sdgs">SDG Contributions</a>
             </div></div>
 
             <button class = 'mobile-tray-accordion-btn' data-delay = '0.35'>
@@ -530,7 +675,7 @@ tailwind.config = {
             <i class = 'acc-icon fa-solid fa-chevron-down'></i>
             </button>
             <div class = 'mobile-tray-submenu'><div>
-            <a href = "<?= $base ?>news/index.php">Latest News</a>
+            <a href = "<?= $base ?>news/">Latest News</a>
             <a href = "<?= $base ?>news/blog.php">Blog</a>
             <a href = "<?= $base ?>news/gallery.php">Photo Gallery</a>
             </div></div>
@@ -541,7 +686,7 @@ tailwind.config = {
             </button>
             <div class = 'mobile-tray-submenu'><div>
             <a href = "<?= $base ?>get-involved/contribute-with-us.php">Let’s Work Together</a>
-            <a href = "<?= $base ?>get-involved/index.php#volunteer">Volunteer</a>
+            <a href = "<?= $base ?>get-involved/#volunteer">Volunteer</a>
             </div></div>
 
             <button class = 'mobile-tray-accordion-btn' data-delay = '0.45'>
@@ -549,10 +694,10 @@ tailwind.config = {
             <i class = 'acc-icon fa-solid fa-chevron-down'></i>
             </button>
             <div class = 'mobile-tray-submenu'><div>
-            <a href = "<?= $base ?>contact/index.php">Contact Us</a>
-            <a href = "<?= $base ?>contact/index.php#offices">Office Locations</a>
-            <a href = "<?= $base ?>contact/index.php#feedback">Feedback</a>
-            <a href = "<?= $base ?>contact/index.php#whistleblower">Report a Concern</a>
+            <a href = "<?= $base ?>contact/">Contact Us</a>
+            <a href = "<?= $base ?>contact/#offices">Office Locations</a>
+            <a href = "<?= $base ?>contact/#feedback">Feedback</a>
+            <a href = "<?= $base ?>contact/#whistleblower">Report a Concern</a>
             </div></div>
             </nav>
             </div>

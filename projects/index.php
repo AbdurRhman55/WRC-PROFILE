@@ -150,7 +150,7 @@ $quickStats = [
 ];
 
 $pageTitle = 'Our Portfolio | Welfare & Relief Committee (WRC)';
-$metaDescription = "Explore WRC's portfolio of humanitarian and development initiatives across Pakistan â€” health, WASH, food and relief distribution, and skill development.";
+$metaDescription = "Explore WRC's portfolio of humanitarian and development initiatives across Pakistan - health, WASH, food and relief distribution, and skill development.";
 
 include dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -178,7 +178,7 @@ include dirname(__DIR__) . '/includes/header.php';
     <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 lg:py-12">
       <div class="max-w-3xl">
         <nav class="mb-6 flex items-center gap-2 text-xs sm:text-sm text-white/60">
-          <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+          <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
           <i class="fa-solid fa-chevron-right text-[9px]"></i>
           <span class="text-gold-400">Projects</span>
         </nav>
@@ -623,9 +623,9 @@ include dirname(__DIR__) . '/includes/header.php';
           </p>
           <div class="flex flex-wrap justify-center gap-4">
             <a href="<?= $base ?><?= $ctaData['button1_link'] ?? 'get-involved/contribute-with-us.php' ?>" class="bg-brandRed hover:bg-brandRed-hover text-white font-bold text-sm px-8 py-3.5 rounded-xl shadow-lg shadow-brandRed/30 transition-all flex items-center gap-2">
-              <i class="<?= $ctaData['button1_icon'] ?? 'fa-solid fa-handshake' ?> text-xs"></i> <?= sanitize($ctaData['button1_text'] ?? 'Letâ€™s Work Together') ?>
+              <i class="<?= $ctaData['button1_icon'] ?? 'fa-solid fa-handshake' ?> text-xs"></i> <?= sanitize($ctaData['button1_text'] ?? 'Let’s Work Together') ?>
             </a>
-            <a href="<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/index.php' ?>" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white font-bold text-sm px-8 py-3.5 rounded-xl border border-white/20 transition-all flex items-center gap-2">
+            <a href="<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/' ?>" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white font-bold text-sm px-8 py-3.5 rounded-xl border border-white/20 transition-all flex items-center gap-2">
               <i class="<?= $ctaData['button2_icon'] ?? 'fa-solid fa-envelope' ?> text-xs"></i> <?= sanitize($ctaData['button2_text'] ?? 'Contact Us') ?>
             </a>
           </div>

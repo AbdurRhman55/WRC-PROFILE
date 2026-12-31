@@ -8,14 +8,12 @@ require_once dirname(__DIR__) . '/includes/functions.php';
 
 $slug = $_GET['slug'] ?? '';
 if (empty($slug)) {
-    echo '<!DOCTYPE html><html><head><title>Project Not Found</title></head><body style="font-family:sans-serif;text-align:center;padding:80px 20px;"><h1>Project Not Found</h1><p>No project slug was provided. Please return to the <a href="index.php">projects page</a>.</p></body></html>';
-    exit;
+    wrcNotFound();
 }
 
 $project = getProjectBySlug($slug);
 if (!$project) {
-    echo '<!DOCTYPE html><html><head><title>Project Not Found</title></head><body style="font-family:sans-serif;text-align:center;padding:80px 20px;"><h1>Project Not Found</h1><p>The project you are looking for does not exist or is no longer available. Please return to the <a href="index.php">projects page</a>.</p></body></html>';
-    exit;
+    wrcNotFound();
 }
 
 $base = siteBaseUrl();
@@ -221,8 +219,26 @@ if ($sectorName !== '') {
     }
 }
 
-$pageTitle = sanitize($project['title']) . ' | WRC Projects';
-$metaDescription = sanitize($project['description']);
+$pageTitle = trim((string) $project['title']) . ' | WRC Projects';
+$projectSummary = trim(strip_tags((string) ($project['description'] ?? '')));
+if ($projectSummary === '') {
+    $projectSummary = trim(strip_tags((string) ($project['overview'] ?? '')));
+}
+if ($projectSummary === '') {
+    $projectSummary = $project['title'] . ' - a humanitarian and development project delivered by Welfare & Relief Committee (WRC) in Pakistan.';
+}
+$metaDescription = mb_substr(preg_replace('/\s+/', ' ', $projectSummary), 0, 160);
+$canonicalUrl = wrcPageUrl('projects/project-name.php', ['slug' => $project['slug']]);
+$ogImagePath = getImageUrl((string) ($project['hero_image'] ?? ''), 'assets/images/hero.jpg');
+$schemaType = 'WebPage';
+$schemaBlocks = [[
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => wrcPageUrl()],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Projects', 'item' => wrcPageUrl('projects/')],
+        ['@type' => 'ListItem', 'position' => 3, 'name' => trim((string) $project['title']), 'item' => $canonicalUrl],
+    ],
+]];
 
 include dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -251,9 +267,9 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-12 lg:py-10">
             <!-- Breadcrumbs -->
             <nav class="flex items-center gap-2 text-xs text-white/60 mb-6 animate-fade-in">
-                <a href="<?= $base ?>index.php" class="hover:text-white transition-colors">Home</a>
+                <a href="<?= $base ?>" class="hover:text-white transition-colors">Home</a>
                 <i class="fa-solid fa-chevron-right text-[8px]"></i>
-                <a href="index.php" class="hover:text-white transition-colors">Projects</a>
+                <a href="./" class="hover:text-white transition-colors">Projects</a>
                 <i class="fa-solid fa-chevron-right text-[8px]"></i>
                 <span class="text-white font-medium"><?= sanitize($project['title']) ?></span>
             </nav>
@@ -804,7 +820,7 @@ include dirname(__DIR__) . '/includes/header.php';
                                 For partnership inquiries, media requests, or reporting related to this project, reach
                                 out to our coordination team.
                             </p>
-                            <a href="<?= $base ?>contact/index.php"
+                            <a href="<?= $base ?>contact/"
                                 class="block w-full text-center bg-brandRed hover:bg-brandRed-hover text-white text-sm font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-brandRed/20 uppercase tracking-wider">
                                 Contact Us
                             </a>
@@ -899,7 +915,7 @@ include dirname(__DIR__) . '/includes/header.php';
                     class="px-8 py-4 rounded-xl bg-brandRed hover:bg-brandRed-hover text-white font-bold text-sm shadow-xl shadow-brandRed/30 transition-all uppercase tracking-wider hover:-translate-y-1">
                     <i class="fa-solid fa-handshake mr-2"></i> Let’s Work Together
                 </a>
-                <a href="<?= $base ?>contact/index.php"
+                <a href="<?= $base ?>contact/"
                     class="px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition-all uppercase tracking-wider hover:-translate-y-1">
                     <i class="fa-solid fa-envelope mr-2"></i> Contact Us
                 </a>

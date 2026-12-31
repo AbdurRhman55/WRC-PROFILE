@@ -100,9 +100,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <div class = 'max-w-7xl mx-auto'>
 <!-- Breadcrumb -->
 <nav class = 'flex items-center gap-2 text-sm text-white/60 mb-8' aria-label = 'Breadcrumb'>
-<a href = "<?= $base ?>index.php" class = 'hover:text-white transition-colors'>Home</a>
+<a href = "<?= $base ?>" class = 'hover:text-white transition-colors'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[10px]'></i>
-<a href = "<?= $base ?>about/index.php" class = 'hover:text-white transition-colors'>About Us</a>
+<a href = "<?= $base ?>about/" class = 'hover:text-white transition-colors'>About Us</a>
 <i class = 'fa-solid fa-chevron-right text-[10px]'></i>
 <span class = 'text-white font-medium'>Our History</span>
 </nav>
@@ -127,7 +127,7 @@ if ( !empty( $rawTitle ) ) {
 <a href = "<?= $base ?><?= $heroData['button1_link'] ?? 'about/who-we-are.php' ?>" class = 'px-8 py-4 rounded-xl bg-brandRed hover:bg-brandRed-hover text-white font-bold text-sm shadow-lg shadow-brandRed/30 transition-all uppercase tracking-wider text-center'>
 <?= sanitize( $heroData[ 'button1_text' ] ?? 'Who We Are' ) ?>
 </a>
-<a href = "<?= $base ?><?= $heroData['button2_link'] ?? 'impact/index.php' ?>" class = 'px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition-all uppercase tracking-wider text-center'>
+<a href = "<?= $base ?><?= $heroData['button2_link'] ?? 'impact/' ?>" class = 'px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition-all uppercase tracking-wider text-center'>
 <?= sanitize( $heroData[ 'button2_text' ] ?? 'Our Impact' ) ?>
 </a>
 </div>
@@ -390,7 +390,7 @@ $benefText = !empty( $project[ 'beneficiaries_count' ] ) ? number_format( $proje
 <a href = "<?= $base ?><?= $ctaData['button1_link'] ?? 'get-involved/contribute-with-us.php' ?>" class = 'px-8 py-4 rounded-xl bg-brandRed hover:bg-brandRed-hover text-white font-bold text-sm shadow-lg shadow-brandRed/30 transition-all uppercase tracking-wider'>
 <?= sanitize( $ctaData[ 'button1_text' ] ?? 'Donate Now' ) ?>
 </a>
-<a href = "<?= $base ?>contact/index.php" class = 'px-8 py-4 rounded-xl bg-transparent border-2 border-white text-white font-bold text-sm hover:bg-white/10 transition-all uppercase tracking-wider'>
+<a href = "<?= $base ?>contact/" class = 'px-8 py-4 rounded-xl bg-transparent border-2 border-white text-white font-bold text-sm hover:bg-white/10 transition-all uppercase tracking-wider'>
 Contact Us
 </a>
 </div>

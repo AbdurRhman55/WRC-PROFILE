@@ -9,8 +9,7 @@ $base = siteBaseUrl();
 $slug = $_GET[ 'slug' ] ?? '';
 
 if ( empty( $slug ) ) {
-    header( 'Location: ' . $base . 'news/index.php' );
-    exit;
+    wrcNotFound();
 }
 
 global $pdo;
@@ -19,14 +18,13 @@ $stmt->execute( [ $slug ] );
 $article = $stmt->fetch( PDO::FETCH_ASSOC );
 
 if ( !$article ) {
-    header( 'Location: ' . $base . 'news/index.php' );
-    exit;
+    wrcNotFound();
 }
 
 // Blog posts have their own long-form reading experience. Old or shared links
-// to the news template still land on the right page.
+// to the news template still land on the right page with a permanent redirect.
 if ( ( $article[ 'category' ] ?? '' ) === 'blog' ) {
-    header( 'Location: ' . $base . 'news/blog-detail.php?slug=' . rawurlencode( (string) $article[ 'slug' ] ) );
+    header( 'Location: ' . wrcPageUrl( 'news/blog-detail.php', [ 'slug' => (string) $article[ 'slug' ] ] ), true, 301 );
     exit;
 }
 
@@ -102,10 +100,10 @@ $nextStmt = $pdo->prepare(
 $nextStmt->execute( [ $publishedOn, $publishedOn, $article[ 'id' ] ] );
 $nextArticle = $nextStmt->fetch( PDO::FETCH_ASSOC );
 
-// Canonical share URL.
-$shareUrl = ( !empty( $_SERVER[ 'HTTPS' ] ) && $_SERVER[ 'HTTPS' ] !== 'off' ? 'https' : 'http' )
-          . '://' . ( $_SERVER[ 'HTTP_HOST' ] ?? 'wrc.org.pk' )
-          . ( $_SERVER[ 'REQUEST_URI' ] ?? ( '/news/' . $slug ) );
+// Canonical share URL (same URL as the canonical tag, never REQUEST_URI with
+// tracking parameters).
+$canonicalUrl = wrcPageUrl( 'news/detail.php', [ 'slug' => (string) $article[ 'slug' ] ] );
+$shareUrl = $canonicalUrl;
 $shareUrlEnc = urlencode( $shareUrl );
 $shareTitleEnc = urlencode( $article[ 'title' ] );
 
@@ -117,32 +115,49 @@ if ( $summaryLead === '' ) {
     $summaryLead = trim( strip_tags( (string) ( $firstPara[ 0 ] ?? '' ) ) );
 }
 
-$pageTitle = sanitize( $article[ 'title' ] ) . ' | WRC News';
-$metaDescription = sanitize( $article[ 'excerpt' ] ?? mb_substr( strip_tags( $article[ 'content' ] ?? '' ), 0, 160 ) );
-
-// Open Graph + Twitter Card tags, so sharing this article on Facebook /
-// X / WhatsApp shows the story's own image and title instead of the site logo.
-// getImageUrl() hands back a root-relative path (siteUrl() -> siteBaseUrl()).
-// Facebook, X and WhatsApp all refuse a relative og:image, so anchor it to the
-// same origin the canonical share URL already uses.
-$ogImage = getImageUrl( $newsImage, 'assets/images/hero.jpg' );
-if ( strpos( $ogImage, '//' ) !== 0 && strpos( $ogImage, 'http' ) !== 0 ) {
-    $ogOrigin = parse_url( $shareUrl, PHP_URL_SCHEME ) . '://' . parse_url( $shareUrl, PHP_URL_HOST );
-    $ogImage = $ogOrigin . '/' . ltrim( $ogImage, '/' );
+$pageTitle = trim( (string) $article[ 'title' ] ) . ' | WRC News';
+$seoDescriptionSource = trim( (string) ( $article[ 'excerpt' ] ?? '' ) );
+if ( $seoDescriptionSource === '' ) {
+    $seoDescriptionSource = $summaryLead;
 }
-$ogDescription = $metaDescription !== '' ? $metaDescription : sanitize( mb_substr( $summaryLead, 0, 200 ) );
+if ( $seoDescriptionSource === '' ) {
+    $seoDescriptionSource = strip_tags( (string) ( $article[ 'content' ] ?? '' ) );
+}
+$seoDescriptionSource = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( strip_tags( $seoDescriptionSource ), ENT_QUOTES, 'UTF-8' ) ) );
+$metaDescription = mb_substr( $seoDescriptionSource, 0, 160 );
 
-$extraHead = '<meta property="og:type" content="article">' . "\n"
-    . '<meta property="og:site_name" content="Welfare & Relief Committee">' . "\n"
-    . '<meta property="og:title" content="' . sanitize( $article[ 'title' ] ) . '">' . "\n"
-    . '<meta property="og:description" content="' . $ogDescription . '">' . "\n"
-    . '<meta property="og:url" content="' . htmlspecialchars( $shareUrl, ENT_QUOTES, 'UTF-8' ) . '">' . "\n"
-    . '<meta property="og:image" content="' . htmlspecialchars( $ogImage, ENT_QUOTES, 'UTF-8' ) . '">' . "\n"
-    . '<meta property="og:image:alt" content="' . sanitize( $article[ 'title' ] ) . '">' . "\n"
-    . '<meta name="twitter:card" content="summary_large_image">' . "\n"
-    . '<meta name="twitter:title" content="' . sanitize( $article[ 'title' ] ) . '">' . "\n"
-    . '<meta name="twitter:description" content="' . $ogDescription . '">' . "\n"
-    . '<meta name="twitter:image" content="' . htmlspecialchars( $ogImage, ENT_QUOTES, 'UTF-8' ) . '">';
+$ogImage = wrcAbsoluteUrl( getImageUrl( $newsImage, 'assets/images/hero.jpg' ) );
+$ogImagePath = $ogImage;
+$ogType = 'article';
+$publishedTs = !empty( $article[ 'published_at' ] ) ? strtotime( (string) $article[ 'published_at' ] ) : time();
+$modifiedTs = !empty( $article[ 'updated_at' ] ) ? strtotime( (string) $article[ 'updated_at' ] ) : $publishedTs;
+$articlePublishedTime = date( 'c', $publishedTs ?: time() );
+$articleModifiedTime = date( 'c', $modifiedTs ?: ( $publishedTs ?: time() ) );
+
+$schemaBlocks = [
+    [
+        '@type'            => 'NewsArticle',
+        'headline'         => trim( (string) $article[ 'title' ] ),
+        'description'      => $metaDescription,
+        'image'            => [ $ogImage ],
+        'datePublished'    => $articlePublishedTime,
+        'dateModified'     => $articleModifiedTime,
+        'articleSection'   => $catLabel,
+        'inLanguage'       => 'en',
+        'url'              => $canonicalUrl,
+        'author'           => [ '@type' => 'Organization', 'name' => 'Welfare & Relief Committee (WRC)' ],
+        'publisher'        => [ '@id' => siteOrigin() . '/#organization' ],
+        'mainEntityOfPage' => [ '@type' => 'WebPage', '@id' => $canonicalUrl . '#webpage' ],
+    ],
+    [
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            [ '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => wrcPageUrl() ],
+            [ '@type' => 'ListItem', 'position' => 2, 'name' => 'News & Media', 'item' => wrcPageUrl( 'news/' ) ],
+            [ '@type' => 'ListItem', 'position' => 3, 'name' => trim( (string) $article[ 'title' ] ), 'item' => $canonicalUrl ],
+        ],
+    ],
+];
 
 include dirname( __DIR__ ) . '/includes/header.php';
 ?>
@@ -157,9 +172,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 </div>
 <div class = 'relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 pt-12'>
 <div class = 'flex items-center gap-2 mb-4'>
-<a href = "<?= $base ?>index.php" class = 'text-white/60 hover:text-white text-sm transition-colors'>Home</a>
+<a href = "<?= $base ?>" class = 'text-white/60 hover:text-white text-sm transition-colors'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[9px] text-white/40'></i>
-<a href = "<?= $base ?>news/index.php" class = 'text-white/60 hover:text-white text-sm transition-colors'>News</a>
+<a href = "<?= $base ?>news/" class = 'text-white/60 hover:text-white text-sm transition-colors'>News</a>
 <i class = 'fa-solid fa-chevron-right text-[9px] text-white/40'></i>
 <span class = 'text-brandRed text-sm font-semibold'><?= sanitize( $catLabel ) ?></span>
 </div>
@@ -291,7 +306,7 @@ Next <i class = 'fa-solid fa-arrow-right text-[9px] group-hover:text-brandRed tr
 <?php endif; ?>
 </nav>
 
-<a href = "<?= $base ?>news/index.php" class = 'mt-8 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brandRed transition-colors'>
+<a href = "<?= $base ?>news/" class = 'mt-8 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brandRed transition-colors'>
 <i class = 'fa-solid fa-arrow-left text-xs'></i> Back to all news
 </a>
 

@@ -1,4 +1,8 @@
 <?php
+if ( !defined( 'WRC_MAP_DATA' ) ) {
+    http_response_code( 404 );
+    exit;
+}
 /**
  * Province outlines for the Where We Work coverage map.
  *

@@ -8,19 +8,36 @@ require_once dirname( __DIR__ ) . '/includes/functions.php';
 
 $slug = $_GET[ 'slug' ] ?? '';
 if ( empty( $slug ) ) {
-    header( 'Location: index.php' );
-    exit;
+    wrcNotFound();
 }
 
 $program = getProgramBySlug( $slug );
 if ( !$program ) {
-    header( 'Location: index.php' );
-    exit;
+    wrcNotFound();
 }
 
 $base = siteBaseUrl();
-$pageTitle = sanitize( $program[ 'full_title' ] ) . ' | WRC Our Work';
-$metaDescription = sanitize( $program[ 'hero_description' ] );
+$programTitle = trim( (string) ( ( $program[ 'full_title' ] ?? '' ) !== '' ? $program[ 'full_title' ] : ( $program[ 'title' ] ?? '' ) ) );
+$pageTitle = $programTitle . ' | WRC Our Work';
+$programSummary = trim( strip_tags( (string) ( $program[ 'hero_description' ] ?? '' ) ) );
+if ( $programSummary === '' ) {
+    $programSummary = trim( strip_tags( (string) ( $program[ 'short_description' ] ?? '' ) ) );
+}
+if ( $programSummary === '' ) {
+    $programSummary = $programTitle . ' - a WRC humanitarian programme delivered across Pakistan.';
+}
+$metaDescription = mb_substr( preg_replace( '/\s+/', ' ', $programSummary ), 0, 160 );
+$canonicalUrl = wrcPageUrl( 'our-work/program.php', [ 'slug' => $program[ 'slug' ] ] );
+$ogImagePath = getImageUrl( (string) ( $program[ 'hero_image' ] ?? '' ), 'assets/images/hero.jpg' );
+$schemaType = 'WebPage';
+$schemaBlocks = [[
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        [ '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => wrcPageUrl() ],
+        [ '@type' => 'ListItem', 'position' => 2, 'name' => 'Our Work', 'item' => wrcPageUrl( 'our-work/' ) ],
+        [ '@type' => 'ListItem', 'position' => 3, 'name' => $programTitle, 'item' => $canonicalUrl ],
+    ],
+]];
 
 $interventions = getRows( 'program_interventions', [ 'program_id' => $program[ 'id' ] ], 'sort_order ASC' );
 $focusAreas = json_decode( $program[ 'focus_areas' ], true ) ?? [];
@@ -63,9 +80,9 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <div class = 'bg-slate-100 border-b border-slate-200/60 py-3'>
 <div class = 'container mx-auto px-4 sm:px-6 lg:px-8'>
 <nav class = 'flex items-center gap-2 text-xs text-slate-500'>
-<a href = "<?= $base ?>index.php" class = 'hover:text-brandRed transition'>Home</a>
+<a href = "<?= $base ?>" class = 'hover:text-brandRed transition'>Home</a>
 <i class = 'fa-solid fa-chevron-right text-[8px]'></i>
-<a href = 'index.php' class = 'hover:text-brandRed transition'>Our Work</a>
+<a href = './' class = 'hover:text-brandRed transition'>Our Work</a>
 <i class = 'fa-solid fa-chevron-right text-[8px]'></i>
 <span class = 'text-slate-900 font-medium'><?= sanitize( $program[ 'title' ] ) ?></span>
 </nav>
@@ -283,7 +300,7 @@ include dirname( __DIR__ ) . '/includes/header.php';
 <a href = "<?= $base ?><?= $ctaData['button1_link'] ?? 'get-involved/contribute-with-us.php' ?>" class = 'bg-brandRed hover:bg-brandRed-hover text-white font-bold text-xs px-5 py-3.5 rounded-xl shadow-lg transition flex items-center gap-2 uppercase tracking-wider'>
 <i class = "<?= $ctaData['button1_icon'] ?? 'fa-solid fa-handshake' ?>"></i> <?= sanitize( $ctaData[ 'button1_text' ] ?? 'Support Initiatives' ) ?>
 </a>
-<a href = "<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/index.php' ?>" class = 'bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-5 py-3.5 rounded-xl border border-slate-700 transition flex items-center gap-2 uppercase tracking-wider'>
+<a href = "<?= $base ?><?= $ctaData['button2_link'] ?? 'contact/' ?>" class = 'bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-5 py-3.5 rounded-xl border border-slate-700 transition flex items-center gap-2 uppercase tracking-wider'>
 <i class = "<?= $ctaData['button2_icon'] ?? 'fa-solid fa-envelope' ?>"></i> <?= sanitize( $ctaData[ 'button2_text' ] ?? 'Contact Us' ) ?>
 </a>
 </div>
