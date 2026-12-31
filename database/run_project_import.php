@@ -1033,6 +1033,10 @@ try {
     // and deliberate deletions survive every deploy.
     require_once __DIR__ . '/seed_blog.php';
 
+    // New Year 2027 announcement on the News page. Marker-guarded and slug-checked,
+    // so dashboard edits or deletions survive every future deployment.
+    require_once __DIR__ . '/seed_new_year_2027.php';
+
     // Donation ledger and payment channels: creates the `donations` table the
     // public form writes to, adds the payment-channel columns to bank_accounts,
     // and seeds the mobile wallet, Payoneer and TapTap Send channels once.
