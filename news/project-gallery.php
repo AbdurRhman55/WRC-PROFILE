@@ -55,7 +55,14 @@ $pageTitle       = trim( (string) $project['title'] ) . ' - Photo Gallery | WRC'
 if ( trim( $summary ) === '' ) {
     $summary = $project['title'] . ' - field photographs from a WRC project in Pakistan.';
 }
-$metaDescription = mb_substr( preg_replace( '/\s+/', ' ', strip_tags( $summary ) ), 0, 160 );
+$photoCount   = count( $media );
+$galleryTitle = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( strip_tags( (string) $project['title'] ), ENT_QUOTES, 'UTF-8' ) ) );
+$galleryDesc  = 'View ' . $photoCount . ' photo' . ( $photoCount === 1 ? '' : 's' )
+    . ' from ' . $galleryTitle . ' by WRC'
+    . ( $place !== '' ? ', ' . $place : '' ) . '.';
+// Unique description per project gallery (never the same copy as the project
+// detail page, which caused duplicate-snippet signals in Search Console).
+$metaDescription = mb_substr( preg_replace( '/\s+/', ' ', $galleryDesc ), 0, 160 );
 $canonicalUrl    = wrcPageUrl( 'news/project-gallery.php', [ 'slug' => (string) $project['slug'] ] );
 $ogImagePath     = wrcMediaUrl( (string) $heroImage );
 $schemaType      = 'CollectionPage';

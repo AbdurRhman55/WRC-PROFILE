@@ -181,6 +181,170 @@ function wrcNotFound(): void {
 }
 
 /**
+ * Legacy public paths that used to exist before the PHP migration, mapped to
+ * their current canonical URLs. Keep this list in sync with the 301 rules in
+ * the root .htaccess (CMS fields sometimes still store the old links).
+ *
+ * @return array<string,string> path without leading slash => canonical path
+ */
+function wrcLegacyRedirectMap(): array {
+    static $map = null;
+    if ( $map !== null ) {
+        return $map;
+    }
+
+    $map = [
+        'about.html'                           => '/about/',
+        'contact.html'                         => '/contact/',
+        'get-involved.html'                    => '/get-involved/',
+        'impact.html'                          => '/impact/',
+        'news.html'                            => '/news/',
+        'our-work.html'                        => '/our-work/',
+        'projects.html'                        => '/projects/',
+        'where-we-work.html'                   => '/where-we-work/',
+        'donate.html'                          => '/get-involved/contribute-with-us.php',
+        'contribute-with-us.html'              => '/get-involved/contribute-with-us.php',
+        'causes.html'                          => '/projects/causes.php',
+        'procurement.html'                     => '/about/policies-compliance.php',
+        'resources'                            => '/about/annual-reports.php',
+        'resources/'                           => '/about/annual-reports.php',
+        'resources.html'                       => '/about/annual-reports.php',
+        'resources/index.php'                  => '/about/annual-reports.php',
+        'privacy.html'                         => '/privacy.php',
+        'terms.html'                           => '/terms.php',
+        'about/annual-reports.html'            => '/about/annual-reports.php',
+        'about/history.html'                   => '/about/history.php',
+        'about/leadership.html'                => '/about/leadership.php',
+        'about/organizational-structure.html'  => '/about/organizational-structure.php',
+        'about/policies-compliance.html'       => '/about/policies-compliance.php',
+        'about/team.html'                      => '/about/team.php',
+        'about/vision-mission-values.html'     => '/about/vision-mission-values.php',
+        'about/who-we-are.html'                => '/about/who-we-are.php',
+        'our-work/climate-resilience.html'     => '/our-work/program.php?slug=climate-resilience',
+        'our-work/disaster-risk-reduction.html'=> '/our-work/program.php?slug=disaster-risk-reduction',
+        'our-work/education.html'              => '/our-work/program.php?slug=education',
+        'our-work/emergency-response.html'     => '/our-work/program.php?slug=emergency-response',
+        'our-work/food-security.html'          => '/our-work/program.php?slug=food-security',
+        'our-work/health.html'                 => '/our-work/program.php?slug=health',
+        'our-work/livelihood.html'             => '/our-work/program.php?slug=livelihood',
+        'our-work/nutrition.html'              => '/our-work/program.php?slug=nutrition',
+        'our-work/wash.html'                   => '/our-work/program.php?slug=wash',
+        'projects/causes.html'                 => '/projects/causes.php',
+        'projects/project-name.html'           => '/projects/',
+        'get-involved/contribute-with-us.html' => '/get-involved/contribute-with-us.php',
+    ];
+
+    return $map;
+}
+
+/**
+ * Normalise one internal URL to its canonical form. Returns null when the URL
+ * is external, an anchor/scheme link, or already canonical.
+ */
+function wrcNormalizeInternalHref( string $href ): ?string {
+    $original = trim( $href );
+    if ( $original === '' || $original[0] === '#' ) {
+        return null;
+    }
+    if ( preg_match( '~^(?:mailto|tel|javascript|data|blob|sms|whatsapp):~i', $original ) ) {
+        return null;
+    }
+
+    $url      = $original;
+    $fragment = '';
+    $hashPos  = strpos( $url, '#' );
+    if ( $hashPos !== false ) {
+        $fragment = substr( $url, $hashPos );
+        $url      = substr( $url, 0, $hashPos );
+    }
+    $query   = '';
+    $queryPos = strpos( $url, '?' );
+    if ( $queryPos !== false ) {
+        $query = substr( $url, $queryPos );
+        $url   = substr( $url, 0, $queryPos );
+    }
+
+    $prefix = '';
+    if ( preg_match( '~^https?://(?:www\.)?wrc\.org\.pk(?=/|$)~i', $url, $m ) ) {
+        $prefix = 'https://wrc.org.pk';
+        $url    = substr( $url, strlen( $m[0] ) );
+        if ( $url === '' ) {
+            $url = '/';
+        }
+    } elseif ( str_starts_with( $url, '//' ) || preg_match( '~^[a-z][a-z0-9+.-]*:~i', $url ) ) {
+        // Protocol-relative or another host/scheme: leave untouched.
+        return null;
+    }
+
+    if ( $url === '' || $url === '.' || $url === './' ) {
+        return null;
+    }
+
+    $path = $url;
+    if ( str_contains( $path, '..' ) ) {
+        return null;
+    }
+    if ( $path[0] !== '/' ) {
+        $path = '/' . $path;
+    }
+    $lookupKey = strtolower( ltrim( $path, '/' ) );
+
+    $map     = wrcLegacyRedirectMap();
+    $newPath = null;
+    if ( isset( $map[ $lookupKey ] ) ) {
+        $newPath = $map[ $lookupKey ];
+    } elseif ( preg_match( '~^/(?:(.+)/)?index\.(?:php|html)$~i', $path, $idx ) ) {
+        $dir     = trim( (string) ( $idx[1] ?? '' ), '/' );
+        $newPath = $dir === '' ? '/' : '/' . $dir . '/';
+    }
+
+    if ( $newPath === null ) {
+        return null;
+    }
+
+    // Keep a query string only when the target does not already define one.
+    $targetQuery = '';
+    $qPos        = strpos( $newPath, '?' );
+    if ( $qPos !== false ) {
+        $targetQuery = substr( $newPath, $qPos );
+        $newPath     = substr( $newPath, 0, $qPos );
+    }
+    if ( $targetQuery !== '' && $query !== '' ) {
+        $finalQuery = $targetQuery . '&' . ltrim( $query, '?' );
+    } else {
+        $finalQuery = $targetQuery !== '' ? $targetQuery : $query;
+    }
+
+    return $prefix . $newPath . $finalQuery . $fragment;
+}
+
+/**
+ * Rewrite legacy internal hrefs in rendered public HTML (CMS-managed buttons
+ * and older content still point at /about/index.php or /contact/index.html).
+ */
+function wrcNormalizeHtmlLinks( string $html ): string {
+    if ( $html === '' || stripos( $html, 'href' ) === false ) {
+        return $html;
+    }
+
+    $out = preg_replace_callback(
+        '/\bhref\s*=\s*(["\'])(.*?)\1/is',
+        static function ( array $m ): string {
+            $raw     = $m[2];
+            $decoded = html_entity_decode( $raw, ENT_QUOTES, 'UTF-8' );
+            $fixed   = wrcNormalizeInternalHref( $decoded );
+            if ( $fixed === null ) {
+                return $m[0];
+            }
+            return 'href=' . $m[1] . htmlspecialchars( $fixed, ENT_QUOTES, 'UTF-8' ) . $m[1];
+        },
+        $html
+    );
+
+    return $out !== null ? $out : $html;
+}
+
+/**
 * Get a single setting value from site_settings
 */
 

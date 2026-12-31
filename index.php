@@ -91,28 +91,28 @@ $heroStats = [
         'value' => (int) $impactSummary[ 'projects' ],
         'label' => 'Projects Delivered',
         'note'  => 'Active and completed',
-        'link'  => $base . 'our-work/index.php',
+        'link'  => $base . 'our-work/',
     ],
     [
         'icon'  => 'fa-solid fa-users',
         'value' => (int) $impactSummary[ 'beneficiaries' ],
         'label' => 'Beneficiaries Reached',
         'note'  => 'Lives directly impacted',
-        'link'  => $base . 'impact/index.php',
+        'link'  => $base . 'impact/',
     ],
     [
         'icon'  => 'fa-solid fa-layer-group',
         'value' => (int) $impactSummary[ 'sectors' ],
         'label' => 'Programme Sectors',
         'note'  => 'Health, WASH, food & relief, skills',
-        'link'  => $base . 'our-work/index.php',
+        'link'  => $base . 'our-work/',
     ],
     [
         'icon'  => 'fa-solid fa-globe',
         'value' => $sdgCount,
         'label' => 'SDGs Covered',
         'note'  => 'Aligned with the UN 2030 Agenda',
-        'link'  => $base . 'impact/index.php#sdgs',
+        'link'  => $base . 'impact/#sdgs',
     ],
     [
         'icon'  => 'fa-solid fa-handshake-angle',
@@ -126,7 +126,7 @@ $heroStats = [
         'value' => (int) $impactSummary[ 'districts' ],
         'label' => 'Districts Covered',
         'note'  => 'Across our field areas',
-        'link'  => $base . 'where-we-work/index.php',
+        'link'  => $base . 'where-we-work/',
     ],
 ];
 
@@ -852,7 +852,7 @@ $chairmanFocus     = $chairmanPortrait[ 'focus' ];
                 class="bg-white text-brandRed hover:bg-slate-100 font-bold text-sm px-7 py-3.5 rounded-xl shadow-lg transition-all flex items-center gap-2"><i
                     class="<?= $ctaData['button1_icon'] ?? 'fa-solid fa-hand-holding-heart' ?>"></i>
                 <?= $ctaData['button1_text'] ?? 'Donate Now' ?></a>
-            <a href="<?= $base ?><?= $ctaData['button2_link'] ?? 'get-involved/index.php#volunteer' ?>"
+            <a href="<?= $base ?><?= $ctaData['button2_link'] ?? 'get-involved/#volunteer' ?>"
                 class="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white border border-white/30 font-semibold text-sm px-6 py-3.5 rounded-xl transition-all flex items-center gap-2"><i
                     class="<?= $ctaData['button2_icon'] ?? 'fa-solid fa-hands-holding-child' ?>"></i>
                 <?= $ctaData['button2_text'] ?? 'Volunteer' ?></a>

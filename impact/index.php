@@ -4,7 +4,7 @@ require_once dirname(__DIR__) . '/includes/functions.php';
 
 $base = siteBaseUrl();
 $pageTitle = 'Our Impact in Numbers | Welfare & Relief Committee (WRC)';
-$metaDescription = "WRC measures the reach, effectiveness, and outcomes of its humanitarian and development work across Pakistan through systematic monitoring, programme reporting, and performance assessment.";
+$metaDescription = "See how WRC measures the reach and impact of its humanitarian and development work across Pakistan through monitoring, reporting and evaluation.";
 
 // Fetch homepage_sections for impact page
 $homepageSections = getRows('homepage_sections', 'is_active = 1 ORDER BY sort_order ASC');

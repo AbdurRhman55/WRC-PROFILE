@@ -99,9 +99,16 @@ if ( !function_exists( 'wrcApplyFocalPoints' ) ) {
     }
 }
 
+// Rewrite legacy internal links coming from CMS fields/older content to their
+// canonical URLs before the page is sent to the browser or crawler.
+if ( !defined( 'WRC_LINKS_BUFFERED' ) && function_exists( 'wrcNormalizeHtmlLinks' ) ) {
+    define( 'WRC_LINKS_BUFFERED', 1 );
+    ob_start( 'wrcNormalizeHtmlLinks' );
+}
+
 if ( !isset( $base ) ) $base = function_exists( 'siteBaseUrl' ) ? siteBaseUrl() : '/';
 if ( !isset( $pageTitle ) ) $pageTitle = 'Welfare & Relief Committee (WRC) - Official NGO Portal';
-if ( !isset( $metaDescription ) ) $metaDescription = 'Welfare & Relief Committee (WRC) is a non-profit humanitarian organization delivering health, WASH, food and relief distribution, and skill development programmes across Pakistan.';
+if ( !isset( $metaDescription ) ) $metaDescription = 'Welfare & Relief Committee (WRC) delivers health, clean water, food relief, education and skills programmes for vulnerable communities across Pakistan.';
 
 // ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===  ===
 // SEO META, CANONICAL, OPEN GRAPH + STRUCTURED DATA
